@@ -377,7 +377,7 @@ function runSnapshot_() {
         logs.push([new Date(), src.channel, 0, '오류: ' + e.message]);
       }
     });
-    // 2) 원본 갱신 여부: 직전 기록 대비 값이 바뀐 게시물 수
+    // 2) 원본 갱신 여부(SM_OFF면 API 갱신 여부): 직전 기록 대비 값이 바뀐 게시물 수
     const last0 = snap.getLastRow();
     const col = last0 >= 2 ? snap.getRange(2, 1, last0 - 1, 1).getDisplayValues().map(r => r[0]) : [];
     try {
@@ -409,7 +409,7 @@ function runSnapshot_() {
       failed.filter(f => !f.src.bench).forEach(f => { fresh[f.src.channel] = { changed: null, total: 0, latest: '', prev: prevDate, d: today, error: f.msg }; });
       props.setProperty(PROP_FRESH, JSON.stringify(fresh));
       Object.keys(fresh).forEach(ch => logs.push(freshLog_(ch, fresh[ch])));
-    } catch (e) { logs.push([new Date(), '원본 갱신', 0, '오류: ' + e.message]); }
+    } catch (e) { logs.push([new Date(), freshStep_(), 0, '오류: ' + e.message]); }
     const allOk = failed.length === 0;
     const isFailedCh = ch => failed.some(f => f.src.bench ? ch.indexOf(BENCH_PREFIX) === 0 : ch === f.src.channel);
 
@@ -469,12 +469,16 @@ function freshStats_(prevRows, bySrc, prevDate, today) {
   return out;
 }
 
+// SM_OFF(2026-11-17~)에서는 원본 시트가 아니라 「직전 기록 + API」 값을 직전 기록과 비교 → 「API 갱신」(2026-12-03 담당자 「이름·문구만 고침」, 판정은 그대로)
+const freshStep_ = () => smOff_() ? 'API 갱신' : '원본 갱신';
+const srcKeep_ = () => smOff_() ? '직전 기록 값 사용' : '원본 시트 값 사용';
 function freshLog_(ch, f) {
-  if (f.error) return [new Date(), '원본 갱신·' + ch, 0, '오류: ' + f.error];
+  const step = freshStep_() + '·' + ch;
+  if (f.error) return [new Date(), step, 0, '오류: ' + f.error];
   const stale = f.total >= 5 && f.changed === 0 && !f.hidden && !f.api;
-  const msg = (stale ? '경고: 원본 미갱신 — ' : '정상 — ') + (f.hidden ? '좋아요 비공개라 댓글만 비교 · ' : '')+ (f.api && !f.changed ? '타대학 API로 받아 그대로여도 정상 · ' : '') + '바뀐 게시물 ' + f.changed + '/' + f.total +
-    (f.prev ? ' (비교 ' + f.prev + ')' : ' (첫 기록)') + ' · 원본 최신 게시 ' + (f.latest || '없음');
-  return [new Date(), '원본 갱신·' + ch, f.changed, msg];
+  const msg = (stale ? (smOff_() ? '경고: API 값 안 바뀜(자료 멈춤) — ' : '경고: 원본 미갱신 — ') : '정상 — ') + (f.hidden ? '좋아요 비공개라 댓글만 비교 · ' : '')+ (f.api && !f.changed ? '타대학 API로 받아 그대로여도 정상 · ' : '') + '바뀐 게시물 ' + f.changed + '/' + f.total +
+    (f.prev ? ' (비교 ' + f.prev + ')' : ' (첫 기록)') + ' · 최신 게시 ' + (f.latest || '없음');
+  return [new Date(), step, f.changed, msg];
 }
 
 function loadFresh_() {
@@ -3488,7 +3492,7 @@ function ytOverlay_(out, today) {
     });
     YT_API_LOG_ = { n: upd + add, msg: '정상 (갱신 ' + upd + ' · 새 영상 ' + add + (api.note ? ' · ' + api.note : '') + ')' };
   } catch (e) {
-    YT_API_LOG_ = { n: 0, msg: '오류(원본 시트 값 사용): ' + e.message };
+    YT_API_LOG_ = { n: 0, msg: '오류(' + srcKeep_() + '): ' + e.message };
   }
 }
 
@@ -3668,7 +3672,7 @@ function igOverlay_(out, today, chName) {
     });
     IG_API_LOG_[chName] = { n: upd + add, msg: '정상 (갱신 ' + upd + ' · 새 게시물 ' + add + (held ? ' · 겹칠 수 있어 뺌 ' + held : '') + (m.amb ? ' · 캡션 겹침 ' + m.amb : '') + (api.note ? ' · ' + api.note : '') + ')' };
   } catch (e) {
-    IG_API_LOG_[chName] = { n: 0, msg: '오류(원본 시트 값 사용): ' + e.message };
+    IG_API_LOG_[chName] = { n: 0, msg: '오류(' + srcKeep_() + '): ' + e.message };
   }
 }
 
@@ -4965,7 +4969,7 @@ function benchOverlay_(out, today, cutoff) {
       }
       BENCH_API_OK_[u] = 1;
       parts.push(u + ' 갱신 ' + upd + '·새 ' + add + (mt.amb ? '·겹침 ' + mt.amb : '') + (rv ? '·릴스 조회 ' + rv : ''));
-    } catch (e) { parts.push(u + ' 오류(원본 값 사용): ' + String(e.message).slice(0, 80)); }
+    } catch (e) { parts.push(u + ' 오류(' + srcKeep_() + '): ' + String(e.message).slice(0, 80)); }
   });
   BENCH_API_LOG_.n = total;
   BENCH_API_LOG_.msg = parts.join(' · ');
