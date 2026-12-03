@@ -6431,6 +6431,7 @@ function buildPart_(part, e) {
   if (part === 'ma') return partMetaAudit_();
   if (part === 'sm') return partSm_(ss);
   if (part === 'pair') return partPair_(ss);
+  if (part === 'blog') return partBlog_();
   if (part === 'yc') { const lg = ss.getSheetByName(LOG), ln = lg ? Math.min(40, lg.getLastRow() - 1) : 0; return { rows: partRows_(ss, YC_SHEET, 6).map(r => [String(r[0]), String(r[1]), String(r[2]), String(r[3]), partN_(r[4]), String(r[5])]), log: ln > 0 ? lg.getRange(lg.getLastRow() - ln + 1, 1, ln, 4).getDisplayValues().reverse().map(r => r.map(x => String(x).slice(0, 300))) : [], ts: Date.now() }; } // log = 실행 로그 최근 40줄(확인용 시트가 2시간마다라 늦을 때)
   return { error: 'part' };
 }
@@ -6443,6 +6444,13 @@ const partN_ = v => v === '' || v == null || isNaN(Number(v)) ? null : Number(v)
 // 숫자 칸이 날짜 서식이면 getValues가 Date를 줌 → 시트 일련번호(= 원래 숫자)로 되돌림
 const partSer_ = v => v instanceof Date ? Math.round(((v.getTime() - Date.UTC(1899, 11, 30)) / 86400000 + 0.375) * 10) / 10 : partN_(v);
 const partD_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+// 공식 블로그(2026-12-02): PC가 매일 08:45 네이버 블로그 통계를 받아 요약(_도구/scripts/블로그/보드요약.cjs)을 드라이브 「블로그 통계.json」에 씀 → 가장 최근 파일을 그대로
+function partBlog_() {
+  const it = DriveApp.getFilesByName('블로그 통계.json'); let best = null;
+  while (it.hasNext()) { const f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
+  if (!best) return { error: '블로그 통계 파일이 아직 없어요' };
+  return JSON.parse(best.getBlob().getDataAsString('UTF-8'));
+}
 function partYt_(ss) {
   // 채널 일별 [날짜, 조회, 시청 시간(분), 평균 시청(초), 구독 증가, 구독 감소, 좋아요, 댓글, 공유]
   const day = partRows_(ss, '유튜브 채널 일별', 9).map(r => [partD_(r[0])].concat(r.slice(1, 9).map(partN_))).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0]))
@@ -6453,17 +6461,9 @@ function partYt_(ss) {
   // 영상별 유입 경로 {영상 ID: [[경로 번호, 조회, 시청 시간(분)], …]}, 경로 이름은 srcN
   const srcN = [], si = {}, src = {};
   partRows_(ss, '유튜브 유입 경로', 6).forEach(r => {
-  if (part === 'blog') return partBlog_();
     const id = String(r[0]).trim(), s = String(r[3]).trim(), v = partN_(r[4]);
     if (!id || !s || !v) return;
     if (!(s in si)) { si[s] = srcN.length; srcN.push(s); }
-// 공식 블로그(2026-12-02): PC가 매일 08:45 네이버 블로그 통계를 받아 요약(_도구/scripts/블로그/보드요약.cjs)을 드라이브 「블로그 통계.json」에 씀 → 가장 최근 파일을 그대로
-function partBlog_() {
-  const it = DriveApp.getFilesByName('블로그 통계.json'); let best = null;
-  while (it.hasNext()) { const f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
-  if (!best) return { error: '블로그 통계 파일이 아직 없어요' };
-  return JSON.parse(best.getBlob().getDataAsString('UTF-8'));
-}
     (src[id] = src[id] || []).push([si[s], v, partN_(r[5])]);
   });
   // 시청자: 최근 28일 + 최근 24달 [기간, 구분, 항목, 값]

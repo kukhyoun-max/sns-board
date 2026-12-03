@@ -5163,11 +5163,25 @@
   // 데이터: part=blog(PC가 매일 08:45 네이버 블로그 통계를 받아 요약, _도구/scripts/블로그/보드요약.cjs). 블로그 통계엔 글별 유입 검색어가 없어 「목표 검색어가 든 검색」 조회로 봄
   const wdDay = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + '(' + WD[new Date(d + 'T00:00:00').getDay()] + ')';
   const cmpTxt = (a, b, lab) => b ? lab + ' 대비 ' + (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a / b - 1) * 100)) + '%' : '';
+  // 2026-12-03 담당자 「블로그는 열 때마다 로딩이 있는데」: 메모리에만 두면 보드를 열 때마다 서버(2초+)를 기다림 → 마지막 응답을 이 기기(IndexedDB 'blog')에 두고 먼저 그린 뒤, 새 응답의 수집 시각(at)이 다를 때만 다시 그림
+  const cacheBlogGet = () => IDB('readonly', st => st.get('blog')).catch(() => null);
+  const cacheBlogPut = d => IDB('readwrite', st => st.put({ k: KEY, d }, 'blog')).catch(() => {});
   function viewBlog() {
+    if (PART.blog) { drawBlog(PART.blog); return; }
     $('view').innerHTML = '<section class="sec hm"><div class="hm-hero"><span class="hm-lab">블로그</span><span class="hm-note">블로그 통계를 받는 중이에요</span></div>' + secClose;
+    let shown = null, net = false;
+    cacheBlogGet().then(c => { if (net || S.ch !== '블로그' || !c || c.k !== KEY || !c.d || !c.d.posts) return; shown = c.d.at; drawBlog(c.d); });
     loadPart('blog').then(B => {
+      net = true;
+      if (B && B.posts) cacheBlogPut(B);
       if (S.ch !== '블로그') return;
-      if (!B || !B.posts) { msgView('블로그 통계를 받지 못했어요', 'PC의 블로그 통계 수집(매일 8시 45분)이 돌았는지 확인해 주세요.'); return; }
+      if (!B || !B.posts) { if (!shown) msgView('블로그 통계를 받지 못했어요', 'PC의 블로그 통계 수집(매일 8시 45분)이 돌았는지 확인해 주세요.'); return; }
+      if (shown && shown === B.at) return;
+      drawBlog(B);
+    });
+  }
+  function drawBlog(B) {
+    {
       const up = (a, b) => a >= b ? 'up' : 'down';
       const n28 = B.src28.reduce((a, r) => a + r[1], 0), nv = (B.src28.find(r => r[0] === '네이버 검색') || [0, 0])[1];
       const lastM = B.srcM[B.srcM.length - 1], prevM = B.srcM[B.srcM.length - 2];
@@ -5197,7 +5211,7 @@
         { label: '조회', data: B.mon.map(r => r[1]), borderColor: css('--up'), backgroundColor: css('--up'), borderWidth: 2, pointRadius: 2, tension: 0.3 },
         { label: '네이버 검색', data: B.mon.map(r => { const s = B.srcM.find(x => x[0] === r[0]); return s ? s[1] : null; }), borderColor: css('--muted'), backgroundColor: css('--muted'), borderWidth: 2, pointRadius: 2, borderDash: [4, 3], tension: 0.3, spanGaps: true }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'line' } }, tooltip: { callbacks: { label: c => c.dataset.label + ' ' + fmt(c.parsed.y) } } }, scales: { y: { beginAtZero: true, ticks: { callback: v => fmtM(v) } } } } });
-    });
+    }
   }
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'explore') renderTrend(); }, 150); });
 
