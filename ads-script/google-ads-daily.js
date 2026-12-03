@@ -6,12 +6,13 @@
  *   Apps Script(gadsCols_)가 읽는 열 이름 그대로라 대시보드 코드는 그대로 둠. 비용은 계정 통화(원).
  * - 「구글애즈 동영상」 탭: 캠페인 × 영상 합계(Campaign · Video ID · Video title · Impr. · Views · Cost)
  *   영상 ID로 유튜브 게시물에 광고 「확인」 표시가 붙음(loadAdLinks_).
+ * - 「구글애즈 캠페인」 탭: 캠페인 상태·게재 상태·시작·종료·하루 예산·유형(2026-12-03). 보드 광고 탭 「지금 집행 중」이 읽음
  * - 「실행 로그」 탭에 결과 한 줄을 남김. 08:00 Apps Script 기록이 이 값을 읽어 대시보드에 반영.
  * - 시트 편집 권한이 있는 구글 계정으로 승인해야 함. 이 스크립트는 시트에 쓰기만 하고 광고 설정은 바꾸지 않음.
  */
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1WshbvV-foluKpVu79vdZ75BBfH-ycME_nPe0RcJuwr4/edit';
 const FROM = '2019-01-01';                 // 계정에 남아 있는 가장 오래된 광고(2019-06)보다 앞
-const DAILY_TAB = '구글애즈 리포트', VIDEO_TAB = '구글애즈 동영상', LOG_TAB = '실행 로그';
+const DAILY_TAB = '구글애즈 리포트', VIDEO_TAB = '구글애즈 동영상', LIVE_TAB = '구글애즈 캠페인', LOG_TAB = '실행 로그';
 
 function main() {
   const ss = SpreadsheetApp.openByUrl(SHEET_URL);
@@ -50,8 +51,27 @@ function main() {
     video.sort((a, b) => b[5] - a[5]);
     write_(ss, VIDEO_TAB, ['Campaign', 'Video ID', 'Video title', 'Impr.', 'Views', 'Cost'], video, 0);
 
+    // 3) 캠페인 상태·기간·하루 예산(2026-12-03 「현재 진행 중인 광고가 나와야」) — 보드 광고 탭 맨 위 「지금 집행 중」이 읽음.
+    //    실적이 없는 오늘 켠 캠페인도 보이게 metrics 조건 없이 삭제 안 된 캠페인 전부. 기간 필드 이름이 API 버전에 따라 달라서 두 가지로 시도
+    let live = [];
+    [['start_date', 'end_date'], ['start_date_time', 'end_date_time']].some(f => {
+      try {
+        const rows = [];
+        const q = AdsApp.search('SELECT campaign.name, campaign.status, campaign.serving_status, campaign.' + f[0] + ', campaign.' + f[1] + ', campaign_budget.amount_micros, campaign.advertising_channel_type ' +
+          "FROM campaign WHERE campaign.status != 'REMOVED'");
+        const k = s => s.replace(/_(\w)/g, (m, c) => c.toUpperCase());
+        while (q.hasNext()) {
+          const r = q.next(), c = r.campaign;
+          rows.push([c.name, c.status || '', c.servingStatus || '', String(c[k(f[0])] || '').slice(0, 10), String(c[k(f[1])] || '').slice(0, 10), won(r.campaignBudget ? r.campaignBudget.amountMicros : 0), c.advertisingChannelType || '']);
+        }
+        live = rows;
+        return true;
+      } catch (e) { Logger.log(f[0] + ': ' + e.message); return false; }
+    });
+    write_(ss, LIVE_TAB, ['Campaign', 'Status', 'Serving', 'Start', 'End', 'Daily budget', 'Type'], live, 5);
+
     const cost = daily.reduce((s, r) => s + r[4], 0);
-    log_(ss, daily.length, '정상 — ' + FROM + '~' + to + ' 일별 ' + daily.length + '행(비용 ' + Math.round(cost).toLocaleString() + '원) · 영상 ' + video.length + '행');
+    log_(ss, daily.length, '정상 — ' + FROM + '~' + to + ' 일별 ' + daily.length + '행(비용 ' + Math.round(cost).toLocaleString() + '원) · 영상 ' + video.length + '행 · 캠페인 ' + live.length + '개(켜짐 ' + live.filter(r => r[1] === 'ENABLED').length + ')');
   } catch (e) {
     log_(ss, 0, '오류: ' + e.message);
     throw e;

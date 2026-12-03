@@ -2818,8 +2818,20 @@ function loadAds_(ss) {
     out.plans.push({ n: n, from: s_(r[1]).slice(0, 10), to: s_(r[2]).slice(0, 10), budget: n_(r[3]) || null, goal: String(r[4] || '').trim(),
       videos: String(r[5] || '').split(',').map(x => x.trim()).filter(Boolean), memo: String(r[6] || '').trim() });
   });
+  // 「구글애즈 캠페인」 탭(구글애즈 스크립트가 매일 06:00 다시 씀, 2026-12-03): 상태·기간·하루 예산 → 보드 광고 탭 「지금 집행 중」
+  // 켜진 캠페인과 최근 30일 안에 끝난 캠페인만 보냄(응답 크기)
+  try {
+    const ls = ss.getSheetByName(GLIVE_SHEET);
+    if (ls && ls.getLastRow() > 1) {
+      const cut = Utilities.formatDate(new Date(Date.now() - 30 * 864e5), TZ, 'yyyy-MM-dd');
+      out.live = ls.getRange(2, 1, ls.getLastRow() - 1, 7).getValues().map(r => ({ n: String(r[0]).trim(), st: String(r[1]).trim(), sv: String(r[2]).trim(),
+        from: s_(r[3]).slice(0, 10), to: s_(r[4]).slice(0, 10), bud: n_(r[5]) || null, ty: String(r[6]).trim() }))
+        .filter(c => c.n && (c.st === 'ENABLED' || (c.to && c.to >= cut && c.from <= c.to)));
+    }
+  } catch (e) { out.error = (out.error ? out.error + ' / ' : '') + GLIVE_SHEET + ': ' + e.message; }
   return out;
 }
+const GLIVE_SHEET = '구글애즈 캠페인';
 
 // 대시보드 items에 태그·광고 붙이기 (items: buildDashboardData_의 결과, keys: 같은 순서의 원본 키)
 function attachTags_(ss, items, keys) {
@@ -2940,7 +2952,7 @@ function attachTags_(ss, items, keys) {
     const v = it.L || it.h.filter(Boolean).pop() || [];
     if (isAdPattern({ views: v[0], likes: v[1] })) it.ad = { s: '패턴', k: [] };
   });
-  return { roles: T.roles, ads: { end: A.end, daily: A.daily, camps: A.camps, rows: A.rows, plans: A.plans, meta: loadMeta_(ss), fx: Number(PropertiesService.getScriptProperties().getProperty('META_KRW_PER_USD')) || 0, error: A.error || '', src: A.src || [], manualEnd: A.manualEnd || '', ran: gadsRun_(ss) } };
+  return { roles: T.roles, ads: { end: A.end, daily: A.daily, camps: A.camps, rows: A.rows, plans: A.plans, live: A.live || [], meta: loadMeta_(ss), fx: Number(PropertiesService.getScriptProperties().getProperty('META_KRW_PER_USD')) || 0, error: A.error || '', src: A.src || [], manualEnd: A.manualEnd || '', ran: gadsRun_(ss) } };
 }
 
 // ───────── 인스타그램 과거 기록 (엑셀로 기록하던 시기) ─────────
@@ -3412,12 +3424,13 @@ function loadMetaApi_(ss) {
   ds.getRange(2, 1, ds.getLastRow() - 1, META_DAILY_HEAD.length).getValues().forEach(r => {
     const d = fmtDate_(r[0]), id = String(r[1]);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !id) return;
-    const o = by[id] = by[id] || { n: String(r[2]), from: d, end: d, spend: 0, imp: 0, clk: 0, lpv: 0, eng: 0, vv: 0, mo: {} };
+    const o = by[id] = by[id] || { n: String(r[2]), from: d, end: d, spend: 0, imp: 0, clk: 0, lpv: 0, eng: 0, vv: 0, mo: {}, dy: {} };
     if (d < o.from) o.from = d;
     if (d >= o.end) { o.end = d; o.n = String(r[2]); } // 이름을 바꾼 캠페인은 마지막 이름
     o.spend += Number(r[3]) || 0; o.imp += Number(r[4]) || 0; o.clk += Number(r[5]) || 0;
     o.lpv += Number(r[6]) || 0; o.eng += Number(r[7]) || 0; o.vv += Number(r[8]) || 0;
     const x = o.mo[d.slice(0, 7)] = o.mo[d.slice(0, 7)] || [0, 0]; x[0] += Number(r[3]) || 0; x[1] += Number(r[4]) || 0;
+    const y = o.dy[d] = o.dy[d] || [0, 0, 0]; y[0] += Number(r[3]) || 0; y[1] += Number(r[4]) || 0; y[2] += Number(r[5]) || 0;
   });
   const recent = shiftDate_(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), -3);
   const r2 = v => Math.round(v * 100) / 100;
@@ -3429,7 +3442,9 @@ function loadMetaApi_(ss) {
     const res = { landing_page_view: o.lpv, link_click: o.clk, post_engagement: o.eng, reach: c.reach, video_view: o.vv }[rt];
     const st = c.st === 'ACTIVE' && o.end >= recent ? 'active' : c.st === 'ARCHIVED' ? 'archived' : /PAUSED/.test(c.st || '') ? 'inactive' : 'completed';
     return { n: o.n, st: st, res: res == null ? null : Math.round(res), rt: rt, reach: c.reach || null, budget: null, spend: r2(o.spend), cur: c.cur || 'USD',
-      end: o.end, from: o.from, imp: o.imp, clk: o.clk, lpv: o.lpv, api: 1, mo: Object.keys(o.mo).sort().map(k => [k, r2(o.mo[k][0]), o.mo[k][1]]) };
+      end: o.end, from: o.from, imp: o.imp, clk: o.clk, lpv: o.lpv, api: 1, mo: Object.keys(o.mo).sort().map(k => [k, r2(o.mo[k][0]), o.mo[k][1]]),
+      // 켜진 캠페인만 날짜별 [날짜, 지출, 노출, 링크 클릭] — 보드 광고 탭 「지금 집행 중」 그래프(2026-12-03, 응답 크기 때문에 켜진 것만)
+      dy: st === 'active' ? Object.keys(o.dy).sort().map(k => [k, r2(o.dy[k][0]), o.dy[k][1], o.dy[k][2]]) : undefined };
   });
 }
 
