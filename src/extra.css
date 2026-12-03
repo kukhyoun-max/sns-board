@@ -1442,3 +1442,7 @@ img[src*="/oardefault.jpg"]:not(.ok), img[src*="/oar2.jpg"]:not(.ok), img.wt { v
 
 /* 채널 탭 누름 영역(2026-11-26 화면 점검): 휴대폰 폭에서는 44px */
 @media (max-width: 720px) { .tt { min-height: 44px; } }
+
+/* 전체 게시물 표(2026-12-03): 기간 버튼 + 정렬 목록 한 줄, 개수는 제목 오른쪽 */
+.tbl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.tbl-n { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }

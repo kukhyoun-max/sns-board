@@ -3014,10 +3014,13 @@
     if ($('hallMore')) $('hallMore').addEventListener('click', () => { S.rankShown += 10; viewHall(); });
   }
   function viewExplore() {
-    const html = '<section class="sec"><div class="sh"><div><h2>콘텐츠 동향</h2><p id="trendSub"></p></div><div class="seg" id="trendCh" hidden></div></div>' +
+    // 전체 게시물 표를 맨 위로(2026-12-03 A안) — 기간은 표 안 버튼으로 따로(기본 역대 전체)
+    const html = '<section class="sec"><div class="sh"><div><h2>전체 게시물</h2><p>표 제목을 누르면 큰 순 ↔ 작은 순</p></div><span class="tbl-n" id="tblN"></span></div>' +
+      '<div class="tbl-bar"><div class="seg" id="tblAll" aria-label="표 기간"></div><label class="race-m"><select id="tblSort" aria-label="정렬 순서"></select></label></div>' +
+      '<div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div><button class="more" id="tblMore" type="button">더 보기 ›</button>' + secClose +
+      '<div class="gap"></div><section class="sec"><div class="sh"><div><h2>콘텐츠 동향</h2><p id="trendSub"></p></div><div class="seg" id="trendCh" hidden></div></div>' +
       '<div class="tm-by" id="tmBy"></div><div class="chips fade" id="gchips" hidden></div><ol class="hm-list" id="tlist"></ol><div id="tlMoreBox"></div></section>' +
-      secOpen('콘텐츠 순위', '<span id="rankSub"></span>') + '<div class="chips" id="rankTabs"></div><ol class="rank" id="rank"></ol><button class="more" id="rankMore" type="button">더 보기 ›</button>' + secClose +
-      secOpen('전체 콘텐츠', '행을 누르면 상세 정보가 열려요 · 원하는 조건으로 뽑으려면 하단 「추출」을 쓰세요') + '<div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div><button class="more" id="tblMore" type="button">더 보기 ›</button>' + secClose;
+      secOpen('콘텐츠 순위', '<span id="rankSub"></span>') + '<div class="chips" id="rankTabs"></div><ol class="rank" id="rank"></ol><button class="more" id="rankMore" type="button">더 보기 ›</button>' + secClose;
     $('view').innerHTML = html;
     $('rankMore').addEventListener('click', () => { S.rankShown += 20; renderRank(); });
     $('tblMore').addEventListener('click', () => { S.tblShown += 50; renderTable(); });
@@ -3127,6 +3130,9 @@
       { k: 'r', l: vW() + ' 평소 대비', v: it => !!it.ad ? null : ratio(it), n: 1, f: (v, it) => it.hid ? '<span class="mu" title="' + HID_TIP + '">비공개로 보임</span>' : v != null && young(it) ? '조회 모이는 중' : vsP(v) },
       { k: 'q', l: S.ch === '인스타그램' ? '도달 대비 반응' : '반응', tip: S.ch === '인스타그램' ? '(좋아요+댓글+공유+저장) ÷ 도달' : '인스타 반응률 · 유튜브 끝까지 본 비율 · hong 좋아요율', v: quality, n: 1, f: pct },
     ];
+    // 전체 게시물 표(2026-12-03 담당자 「역대 모든 게시물 · 표 제목 누르면 정렬」 → A안): 좋아요·댓글·공유·저장 개수 열. 값이 하나도 없는 열은 renderTable에서 숨김
+    const cnt = (k, l) => ({ k, l, cnt: 1, v: it => { const x = val(it, k === 'lk' ? 1 : k === 'cm' ? 2 : k === 'shn' ? 3 : 4); return x == null ? null : x; }, n: 1, f: v => v == null ? '<span class="mu">–</span>' : fmt(v) });
+    c.splice(7, 0, ...(own ? [cnt('lk', '좋아요')] : []), cnt('cm', '댓글'), cnt('shn', '공유'), cnt('svn', '저장'));
     if (S.ch === '인스타그램') {
       // 개편 1단계: 형식을 넘나드는 비교는 도달 분모(캐러셀 조회는 장마다 세서 부풀려짐)
       const fl = ((acctLatest('인스타그램').cur || {}).m || {})['Profile followers'];
@@ -3140,12 +3146,24 @@
     if (window.matchMedia && matchMedia('(max-width:760px)').matches) c.splice(1, 0, ...c.splice(5, 2));
     return c;
   }
+  // 정렬 목록(고르면 그 순서로) — 표 제목을 눌러 바꾼 순서와 같은 S.sort를 씀
+  const TSORT = [['d:desc', '최신순'], ['d:asc', '오래된 순'], ['m:desc', '조회 많은 순'], ['lk:desc', '좋아요 많은 순'], ['cm:desc', '댓글 많은 순'], ['shn:desc', '공유 많은 순'], ['svn:desc', '저장 많은 순'], ['r:desc', '평소 대비 높은 순']];
   function renderTable() {
-    const C = tcols(), sort = S.sort || { k: 'd', dir: 'desc' }, col = C.find(c => c.k === sort.k) || C[0];
+    const C0 = tcols(), sort = S.sort || { k: 'd', dir: 'desc' };
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    const base = pool({ channels: viewChannels(), ads: true, g: S.g || undefined, since: S.tblAll === false ? undefined : '' });
+    const C = C0.filter(c => !c.cnt || base.some(it => c.v(it) > 0)), col = C.find(c => c.k === sort.k) || C.find(c => c.k === 'd');
+    if ($('tblAll')) {
+      $('tblAll').innerHTML = [['all', '역대 전체'], ['range', '위 기간 · ' + rangeLabel()]].map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="' + ((S.tblAll !== false) === (v === 'all')) + '">' + esc(l) + '</button>').join('');
+      $('tblAll').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.tblAll = b.dataset.v === 'all'; S.tblShown = 30; renderTable(); }));
+      const opts = TSORT.filter(o => C.some(c => c.k === o[0].split(':')[0])), cur = col.k + ':' + sort.dir;
+      $('tblSort').innerHTML = (opts.some(o => o[0] === cur) ? '' : '<option value="" selected>' + esc(col.l) + (sort.dir === 'asc' ? ' 작은 순' : ' 큰 순') + '</option>') + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+      $('tblSort').onchange = e => { if (!e.target.value) return; const [k, d] = e.target.value.split(':'); S.sort = { k, dir: d }; S.tblShown = 30; renderTable(); };
+      $('tblN').textContent = '게시물 ' + fmt(base.length) + '개';
+    }
     $('thead').innerHTML = C.map(c => '<th class="' + (c.n ? 'n' : '') + '"' + ariaSort(c.k === sort.k && sort.dir) + '><button type="button" data-k="' + c.k + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + (c.k === sort.k ? ' data-dir="' + sort.dir + '"' : '') + '>' + esc(c.l) + '</button></th>').join('');
     $('thead').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.sort = { k: b.dataset.k, dir: sort.k === b.dataset.k && sort.dir === 'desc' ? 'asc' : 'desc' }; renderTable(); }));
-    const dir = sort.dir === 'asc' ? 1 : -1;
-    const L = pool({ channels: viewChannels(), ads: true, g: S.g || undefined }).sort((a, b) => { const x = col.v(a), y = col.v(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+    const L = base.sort((a, b) => { const x = col.v(a), y = col.v(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
     $('tbody').innerHTML = L.slice(0, S.tblShown).map((it, i) => '<tr data-i="' + i + '">' + C.map(c => {
       const v = c.v(it);
       if (c.k === 'p') return '<td>' + ptag(v) + adtag(it) + coTag(it) + aiTag(it) + archTag(it) + credTag(it) + susTag(it) + hidTag(it) + '</td>';
