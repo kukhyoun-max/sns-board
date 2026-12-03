@@ -391,8 +391,20 @@
   };
   const IMG_ERR = 'onload="__ytFb(this)" onerror="__ytFb(this,1)"';
   const ovKey = t => String(t || '').replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 10);
+  // 저장해 둔 썸네일(2026-12-03 담당자 「역대 썸네일 다 보여줘」): th.json = [코드, 게시일, 캡션 글자키, 채널 0=인스타 1=hong], 사진은 th/<코드>.jpg(짧은 변 200px).
+  // 메타 사진 주소는 최근 30개만·며칠 뒤 만료라, PC(_도구/scripts/썸네일/thumbs.py)가 모든 게시물 사진을 받아 저장소에 넣음. 있으면 이것 먼저, 없으면 「오늘」의 thumbs
+  let TH = null, TH_BY = {};
+  const TH_CH = ['인스타그램', 'hong._.video'];
+  const thReady = fetch('th.json').then(r => r.ok ? r.json() : []).catch(() => []).then(a => { TH = Array.isArray(a) ? a : []; TH.forEach(x => { TH_BY[x[0]] = x; }); });
+  const thFind = it => {
+    if (!TH || !TH.length) return '';
+    let r = it.u ? TH_BY[igCode(it.u)] : null;
+    if (!r) { const k = ovKey(it.n); if (k.length >= 4) r = TH.find(x => TH_CH[x[3]] === it.c && Math.abs(daysBetween(x[1], it.d)) <= 1 && x[2].length >= 4 && x[2].slice(0, k.length) === k.slice(0, x[2].length)); }
+    return r ? 'th/' + r[0] + '.jpg' : '';
+  };
   const ovThumb = it => {
     if (it.c === '유튜브') return ytId(it.u) ? ytThumb(ytId(it.u), ytShortish(it.t)) : '';
+    const th = thFind(it); if (th) return th;
     const T = (TD.d && TD.d.thumbs) || [];
     if (it.u) { const r = T.find(x => x[0] === igCode(it.u)); if (r) return r[3]; }
     const k = ovKey(it.n), r = k.length >= 4 && T.find(x => x[4] === it.c && Math.abs(daysBetween(x[1], it.d)) <= 1 && ovKey(x[2]).slice(0, k.length) === k.slice(0, ovKey(x[2]).length));
@@ -400,8 +412,9 @@
   };
   const needThumbs = again => { if (TD.d && TD.d.thumbs) return; if (needThumbs.w) return; needThumbs.w = 1; loadToday(false).then(() => { needThumbs.w = 0; if (TD.d && TD.d.thumbs) again(); }, () => { needThumbs.w = 0; }); };
   const OV_WAIT = [];
-  const ovFill = () => document.querySelectorAll('[data-ovw]').forEach(el => { const it = OV_WAIT[+el.dataset.ovw], u = it && ovThumb(it); el.removeAttribute('data-ovw'); if (u) el.insertAdjacentHTML('afterbegin', '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>'); });
-  const ovImg = (it, cls, rk) => { const u = ovThumb(it), wait = !u && it.c !== '유튜브' && !(TD.d && TD.d.thumbs);
+  const ovFill = () => document.querySelectorAll('[data-ovw]').forEach(el => { const it = OV_WAIT[+el.dataset.ovw], u = it && ovThumb(it); if (!u && !(TH && TD.d && TD.d.thumbs)) return; el.removeAttribute('data-ovw'); if (u) el.insertAdjacentHTML('afterbegin', '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>'); });
+  const ovImg = (it, cls, rk) => { const u = ovThumb(it), wait = !u && it.c !== '유튜브' && !(TH && TD.d && TD.d.thumbs);
+    if (wait && !TH) thReady.then(() => setTimeout(ovFill, 0));
     if (wait) needThumbs(() => setTimeout(ovFill, 0));
     return '<span class="' + cls + '" style="--c:' + chColor(it.c) + '" aria-hidden="true"' + (wait ? ' data-ovw="' + (OV_WAIT.push(it) - 1) + '"' : '') + '>' + (u ? '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>' : '') + '<b>' + esc(chName(it.c)) + '</b>' + (rk ? '<span class="ov-rk num' + (rk === 1 ? ' r1' : '') + '">' + rk + '</span>' : '') + '</span>'; };
   const dayLab = d => (+d.slice(8, 10)) + '일';

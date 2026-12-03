@@ -1619,6 +1619,7 @@ function doGet(e) {
   let who = null;
   try { who = accessCheck_(key); } catch (err) { who = null; }
   if (who === '분석 스크립트' && e.parameter.dump) return tidyDump_(String(e.parameter.dump)); // 시트 칸 정리 백업(2026-11-16)
+  if (who === '분석 스크립트' && e.parameter.part === 'th') return ContentService.createTextOutput(JSON.stringify(partTh_())).setMimeType(ContentService.MimeType.JSON); // 보드 썸네일 모으기(2026-12-03)
   if (!who) json = JSON.stringify({ error: 'auth', msg: key ? '접속 키가 맞지 않거나 막혔어요' : '접속 키가 필요해요' });
   // 분석 데이터(part): 키가 맞을 때만, part마다 따로 캐시
   const part = String((e && e.parameter && e.parameter.part) || '');
@@ -4270,6 +4271,27 @@ const IGX_DAY_M = ['reach', 'views', 'profile_views', 'website_clicks', 'account
 const IGX_DEMO_HEAD = ['기록일', '채널', '구분', '항목', '팔로워 수'];
 
 let IGX_CH_ = null;
+// 보드 썸네일 모으기(2026-12-03 담당자 「역대 썸네일 다 보여줘」): 우리 인스타 계정(jjuniv·hong)의 모든 게시물 사진 주소.
+// 「분석 스크립트」 키만 부름(캐시 없음). PC의 _도구/scripts/썸네일/thumbs.py가 받아 작게 줄여 sns-board/th/에 넣음 — 메타 주소는 며칠 뒤 만료라 받은 즉시 저장
+function partTh_() {
+  const rows = [], notes = [];
+  igxChannels_().forEach(c => {
+    let after = '';
+    for (let pg = 0; pg < 40; pg++) {
+      const prm = { fields: 'permalink,timestamp,caption,media_type,media_url,thumbnail_url', limit: 100 };
+      if (after) prm.after = after;
+      let j;
+      try { j = igxGet_(c.conf, c.user + '/media', prm); } catch (e) { notes.push(c.ch + ' ' + e.message); break; }
+      (j.data || []).forEach(x => {
+        const m = String(x.permalink || '').match(/\/(?:p|reel|reels|tv)\/([^/?#]+)/), img = x.thumbnail_url || (x.media_type === 'VIDEO' ? '' : x.media_url) || '';
+        if (m) rows.push([m[1], Utilities.formatDate(new Date(x.timestamp), TZ, 'yyyy-MM-dd'), String(x.caption || '').replace(/\s+/g, ' ').trim().slice(0, 30), img, c.ch]);
+      });
+      after = j.paging && j.paging.next && j.paging.cursors && j.paging.cursors.after || '';
+      if (!after) break;
+    }
+  });
+  return { ts: Date.now(), rows: rows, notes: notes };
+}
 function igxChannels_() {
   if (IGX_CH_) return IGX_CH_;
   const p = PropertiesService.getScriptProperties();
