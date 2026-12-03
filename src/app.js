@@ -11,8 +11,8 @@
   const KRW_PER_USD = 1400; // 메타 달러 집행분 환산 기본 환율 — 스크립트 속성 META_KRW_PER_USD가 있으면 그 값(D.ads.fx)
   const HIT = 1.5; // 히트 = 평소(같은 채널·같은 형식 최근 1년 중앙값, 형식 표본이 적으면 채널 중앙값)의 1.5배 이상
   const MIN_N = 5; // 표본 적음 기준 — 이보다 적은 그룹은 결론·순위에서 뺀다
-  const VIEWS = [['brief', '홈'], ['strategy', '전략'], ['maker', '제작·사람'], ['season', '입시'], ['ads', '광고'], ['explore', '콘텐츠'], ['hall', '역대'], ['export', '추출']];
-  const TABS = ['전체', '인스타그램', '유튜브', 'hong._.video', '타 대학', '블로그'];
+  const VIEWS = [['brief', '홈'], ['strategy', '전략'], ['maker', '제작·사람'], ['season', '입시'], ['ads', '광고'], ['explore', '콘텐츠'], ['export', '추출']];
+  const TABS = ['전체', '인스타그램', '유튜브', '블로그', 'hong._.video', '타 대학']; // 순서·「인스타」 표기 2026-12-03 담당자
   const ICONS = {
     brief: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
     strategy: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -314,7 +314,7 @@
   function buildChrome() {
     // 왼쪽 위 제목: 홈(전체)으로 돌아가며 새로고침(최신 데이터 다시 받기)
     if ($('brandHome') && !$('brandHome').__w) { $('brandHome').__w = 1; $('brandHome').addEventListener('click', e => { e.preventDefault(); S.view = 'brief'; S.ch = '전체'; save(); location.reload(); }); }
-    $('tabs').innerHTML = TABS.map(t => '<button class="tt" role="tab" type="button" data-t="' + esc(t) + '">' + esc(t === 'hong._.video' ? 'hong' : t) + '</button>').join('');
+    $('tabs').innerHTML = TABS.map(t => '<button class="tt" role="tab" type="button" data-t="' + esc(t) + '">' + esc(t === 'hong._.video' ? 'hong' : t === '인스타그램' ? '인스타' : t) + '</button>').join('');
     $('tabs').querySelectorAll('.tt').forEach(b => b.addEventListener('click', () => {
       S.ch = b.dataset.t; S.g = null; S.mx = null; S.person = null; S.rankShown = 10; S.tblShown = 30; CS.sel = null;
       if (E && S.ch !== '블로그') { E.chs = S.ch === '전체' ? OWN.slice() : S.ch === '타 대학' ? benchNames() : [S.ch]; E.types = []; xsave(); }
@@ -3004,7 +3004,9 @@
     return { all: S2.length, shown, html: rankRows(shown, { rank: 1, rankOf: i => rk[i], top: it => MN[m] + ' <span class="num">' + fmt(val(it, m)) + '</span>', right: () => '' }) };
   }
   function viewHall() {
-    if (S.ch === '타 대학') return msgView('역대 순위는 우리 채널만 봐요.', '타 대학은 조회를 일부 게시물만 받아 와서 누적 숫자로 줄 세우지 않아요.', ['우리 채널 전체 보기', () => { S.ch = '전체'; save(); render(); }]);
+    // 2026-12-03 담당자 「하나로 합쳐도 되겠다」: 아래 메뉴 「역대」를 빼고 콘텐츠 화면의 #hallBox 안에 그림
+    const box = $('hallBox'); if (!box) return;
+    if (S.ch === '타 대학') { box.innerHTML = ''; return; }
     const chs = S.ch === '전체' ? OWN : [S.ch], ms = hallMs(chs);
     if (!ms.includes(S.hm)) S.hm = 0;
     const m = S.hm, chips = '<div class="chips" id="hallM">' + ms.map(k => '<button class="chip" type="button" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + MN[k] + '</button>').join('') + '</div>';
@@ -3017,27 +3019,27 @@
         html += secOpen(esc(chName(ch)), r.all ? '' : MN[m] + ' 기록이 없어요', r.all > HALL_N['전체'] ? '<button type="button" class="btn" data-hch="' + esc(ch) + '">' + esc(chName(ch)) + ' 순위 더 보기</button>' : '') + (r.all ? '<ol class="rank" data-hl="' + esc(ch) + '">' + r.html + '</ol>' : '') + secClose;
       });
     } else {
-      const r = hallList(S.ch, m, S.rankShown); L[S.ch] = r.shown;
-      html += '<section class="sec hall-one"><ol class="rank" data-hl="' + esc(S.ch) + '">' + r.html + '</ol>' + (r.all > S.rankShown ? '<button class="more" id="hallMore" type="button">더 보기 ›</button>' : '') + secClose;
+      const r = hallList(S.ch, m, S.hallShown || 10); L[S.ch] = r.shown;
+      html += '<section class="sec hall-one"><ol class="rank" data-hl="' + esc(S.ch) + '">' + r.html + '</ol>' + (r.all > (S.hallShown || 10) ? '<button class="more" id="hallMore" type="button">더 보기 ›</button>' : '') + secClose;
     }
-    $('view').innerHTML = html + '<section class="sec">' + note + '</section>';
-    $('hallM').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { S.hm = +b.dataset.m; S.rankShown = 10; viewHall(); }));
+    box.innerHTML = '<div class="gap"></div>' + html + '<section class="sec">' + note + '</section>';
+    $('hallM').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { S.hm = +b.dataset.m; S.hallShown = 10; viewHall(); }));
     document.querySelectorAll('#view ol[data-hl]').forEach(ol => wireRank(ol, L[ol.dataset.hl]));
-    document.querySelectorAll('#view [data-hch]').forEach(b => b.addEventListener('click', () => { S.ch = b.dataset.hch; S.rankShown = 10; save(); render(); window.scrollTo({ top: 0 }); }));
-    if ($('hallMore')) $('hallMore').addEventListener('click', () => { S.rankShown += 10; viewHall(); });
+    document.querySelectorAll('#view [data-hch]').forEach(b => b.addEventListener('click', () => { S.ch = b.dataset.hch; S.hallShown = 10; save(); render(); $('hallBox') && $('hallBox').scrollIntoView(); }));
+    if ($('hallMore')) $('hallMore').addEventListener('click', () => { S.hallShown = (S.hallShown || 10) + 10; viewHall(); });
   }
   function viewExplore() {
     // 전체 게시물 표를 맨 위로(2026-12-03 A안) — 기간은 표 안 버튼으로 따로(기본 역대 전체)
     const html = '<section class="sec"><div class="sh"><div><h2>전체 게시물</h2><p>표 제목을 누르면 큰 순 ↔ 작은 순</p></div><span class="tbl-n" id="tblN"></span></div>' +
       '<div class="tbl-bar"><div class="seg" id="tblAll" aria-label="표 기간"></div><label class="race-m"><select id="tblSort" aria-label="정렬 순서"></select></label></div>' +
-      '<div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div><button class="more" id="tblMore" type="button">더 보기 ›</button>' + secClose +
+      '<div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div><button class="more" id="tblMore" type="button">더 보기 ›</button>' + secClose + '<div id="hallBox"></div>' +
       '<div class="gap"></div><section class="sec"><div class="sh"><div><h2>콘텐츠 동향</h2><p id="trendSub"></p></div><div class="seg" id="trendCh" hidden></div></div>' +
       '<div class="tm-by" id="tmBy"></div><div class="chips fade" id="gchips" hidden></div><ol class="hm-list" id="tlist"></ol><div id="tlMoreBox"></div></section>' +
       secOpen('콘텐츠 순위', '<span id="rankSub"></span>') + '<div class="chips" id="rankTabs"></div><ol class="rank" id="rank"></ol><button class="more" id="rankMore" type="button">더 보기 ›</button>' + secClose;
     $('view').innerHTML = html;
     $('rankMore').addEventListener('click', () => { S.rankShown += 20; renderRank(); });
     $('tblMore').addEventListener('click', () => { S.tblShown += 50; renderTable(); });
-    renderTrend(); renderRank(); renderTable();
+    renderTrend(); renderRank(); renderTable(); viewHall();
   }
   const exploreList = (o) => pool(Object.assign({ channels: viewChannels() }, o || {}));
   function renderTrend() {
@@ -5400,6 +5402,7 @@
     prep();
     if (TD.d) tdLive(TD.d);
     const sv = load(); if (sv) Object.assign(S, sv);
+    if (S.view === 'hall') S.view = 'explore'; // 역대는 콘텐츠로 합침(2026-12-03)
     if (!VIEWS.some(v => v[0] === S.view)) S.view = 'brief';
     buildChrome(); render();
     const rer = () => { render(); };
