@@ -6397,7 +6397,7 @@ function nightExtra_(jj, work) {
 //       | yv&v=<영상 ID>(그 영상의 시청 지속 곡선·검색어). 기본 응답(약 1MB)에 넣지 않아 첫 화면이 느려지지 않음
 //  · JSONP 콜백은 __sbData 또는 __sbP + 숫자(동시에 여러 개 부를 수 있게). 캐시는 part마다 따로, 매일 기록 때 비움
 const PART_CB = /^__sbP\d{1,6}$/;
-const PART_TABS = { yt: 1, ig: 1, yv: 1, today: 1, ytb: 1, hreel: 1, yc: 1, ma: 1, sm: 1, pair: 1 };
+const PART_TABS = { yt: 1, ig: 1, yv: 1, today: 1, ytb: 1, hreel: 1, yc: 1, ma: 1, sm: 1, pair: 1, blog: 1 };
 function buildPart_(part, e) {
   const ss = SpreadsheetApp.openById(SS_ID);
   if (part === 'yt') return partYt_(ss);
@@ -6431,9 +6431,17 @@ function partYt_(ss) {
   // 영상별 유입 경로 {영상 ID: [[경로 번호, 조회, 시청 시간(분)], …]}, 경로 이름은 srcN
   const srcN = [], si = {}, src = {};
   partRows_(ss, '유튜브 유입 경로', 6).forEach(r => {
+  if (part === 'blog') return partBlog_();
     const id = String(r[0]).trim(), s = String(r[3]).trim(), v = partN_(r[4]);
     if (!id || !s || !v) return;
     if (!(s in si)) { si[s] = srcN.length; srcN.push(s); }
+// 공식 블로그(2026-12-02): PC가 매일 08:45 네이버 블로그 통계를 받아 요약(_도구/scripts/블로그/보드요약.cjs)을 드라이브 「블로그 통계.json」에 씀 → 가장 최근 파일을 그대로
+function partBlog_() {
+  const it = DriveApp.getFilesByName('블로그 통계.json'); let best = null;
+  while (it.hasNext()) { const f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
+  if (!best) return { error: '블로그 통계 파일이 아직 없어요' };
+  return JSON.parse(best.getBlob().getDataAsString('UTF-8'));
+}
     (src[id] = src[id] || []).push([si[s], v, partN_(r[5])]);
   });
   // 시청자: 최근 28일 + 최근 24달 [기간, 구분, 항목, 값]

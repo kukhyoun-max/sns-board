@@ -12,7 +12,7 @@
   const HIT = 1.5; // 히트 = 평소(같은 채널·같은 형식 최근 1년 중앙값, 형식 표본이 적으면 채널 중앙값)의 1.5배 이상
   const MIN_N = 5; // 표본 적음 기준 — 이보다 적은 그룹은 결론·순위에서 뺀다
   const VIEWS = [['brief', '홈'], ['strategy', '전략'], ['maker', '제작·사람'], ['season', '입시'], ['ads', '광고'], ['explore', '콘텐츠'], ['hall', '역대'], ['export', '추출']];
-  const TABS = ['전체', '인스타그램', '유튜브', 'hong._.video', '타 대학'];
+  const TABS = ['전체', '인스타그램', '유튜브', 'hong._.video', '타 대학', '블로그'];
   const ICONS = {
     brief: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
     strategy: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -310,14 +310,14 @@
   // ───────── 탭·컨트롤 ─────────
   const rangeLabel = () => (RANGES.find(r => r[0] === S.range) || [0, ({ '182': '6달', '1095': '3년' })[S.range] || S.range + '일'])[1];
   const periodPhrase = () => S.range === 'all' ? '전체 기간' : '최근 ' + rangeLabel();
-  const rangeOn = () => ({ brief: false, strategy: true, maker: S.ch !== '타 대학', season: false, ads: false, explore: true, hall: false, export: false })[S.view];
+  const rangeOn = () => S.ch !== '블로그' && ({ brief: false, strategy: true, maker: S.ch !== '타 대학', season: false, ads: false, explore: true, hall: false, export: false })[S.view];
   function buildChrome() {
     // 왼쪽 위 제목: 홈(전체)으로 돌아가며 새로고침(최신 데이터 다시 받기)
     if ($('brandHome') && !$('brandHome').__w) { $('brandHome').__w = 1; $('brandHome').addEventListener('click', e => { e.preventDefault(); S.view = 'brief'; S.ch = '전체'; save(); location.reload(); }); }
     $('tabs').innerHTML = TABS.map(t => '<button class="tt" role="tab" type="button" data-t="' + esc(t) + '">' + esc(t === 'hong._.video' ? 'hong' : t) + '</button>').join('');
     $('tabs').querySelectorAll('.tt').forEach(b => b.addEventListener('click', () => {
       S.ch = b.dataset.t; S.g = null; S.mx = null; S.person = null; S.rankShown = 10; S.tblShown = 30; CS.sel = null;
-      if (E) { E.chs = S.ch === '전체' ? OWN.slice() : S.ch === '타 대학' ? benchNames() : [S.ch]; E.types = []; xsave(); }
+      if (E && S.ch !== '블로그') { E.chs = S.ch === '전체' ? OWN.slice() : S.ch === '타 대학' ? benchNames() : [S.ch]; E.types = []; xsave(); }
       render(); window.scrollTo({ top: 0 });
     }));
     $('bnav').innerHTML = '<div class="in">' + VIEWS.map(([k, l]) => '<button type="button" data-v="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg><span>' + l + '</span></button>').join('') + '</div>';
@@ -328,7 +328,7 @@
       toast(S.arcAll ? '보관한 게시물 ' + D.arcN + '개까지 넣어 보여줘요' : '보관한 게시물 ' + D.arcN + '개를 빼고 보여줘요');
     });
     $('adTg').addEventListener('click', () => { S.ads = !S.ads; CS.sel = null; render(); toast(S.ads ? '광고 영상까지 포함해서 보여줘요' : '광고 영상을 빼고 보여줘요'); });
-    $('bnav').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.view = b.dataset.v; S.g = null; S.mx = null; S.person = null; S.rankShown = 10; S.tblShown = 30; render(); window.scrollTo({ top: 0 }); }));
+    $('bnav').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.view = b.dataset.v; if (S.ch === '블로그') S.ch = '전체'; S.g = null; S.mx = null; S.person = null; S.rankShown = 10; S.tblShown = 30; render(); window.scrollTo({ top: 0 }); }));
   }
   function syncChrome() {
     $('tabs').querySelectorAll('.tt').forEach(b => b.setAttribute('aria-selected', b.dataset.t === S.ch));
@@ -340,8 +340,8 @@
     $('rangeSeg').hidden = !rangeOn();
     $('rangeNote').hidden = !(rangeOn() && S.range === '7');
     const adOn = !['season', 'export', 'ads', 'hall'].includes(S.view) && S.ch !== '타 대학' && S.ch !== 'hong._.video' && (S.ch !== '인스타그램' || D.items.some(it => it.c === '인스타그램' && it.ad));
-    $('adTg').hidden = !adOn;
-    $('arcTg').hidden = !(D.arcN > 0) || ['ads', 'export'].includes(S.view) || S.ch === '유튜브' || S.ch === '타 대학';
+    $('adTg').hidden = !adOn || S.ch === '블로그';
+    $('arcTg').hidden = S.ch === '블로그' || !(D.arcN > 0) || ['ads', 'export'].includes(S.view) || S.ch === '유튜브' || S.ch === '타 대학';
     $('arcTg').setAttribute('aria-pressed', S.arcAll);
     $('arcTg').title = S.arcAll ? '보관한 게시물 ' + D.arcN + '개까지 넣은 실제 값' : '보관한 게시물 ' + D.arcN + '개는 빼고 보는 중';
     $('adTg').setAttribute('aria-pressed', S.ads);
@@ -5152,8 +5152,51 @@
   // 알림 목록: 데이터가 멈췄거나 새로 안 들어온 것. id에 날짜를 넣어 상황이 바뀌면 다시 새 알림으로 뜬다
   function notices() {
     const out = [], s = Object.keys(D.stale || {}), a = Object.keys(D.acctStale || {}).filter(c => !s.includes(c));
+    if (S.ch === '블로그') { if ($('tdRe')) $('tdRe').remove(); viewBlog(); return; }
     if (s.length || a.length) {
       const d = (D.stale || {})[s[0]] || (D.acctStale || {})[a[0]];
+
+  // ═════════ 공식 블로그(2026-12-02 담당자 「블로그도 다시 시작하니까 대시보드에」 → 추천안 「진행해」) ═════════
+  // 목적: 수험생·학부모가 학교 이름을 검색할 때 우리 글이 먼저 보이는지. 새 글 → 들어오는 길 → 월별 흐름 → 아직 읽히는 옛 글 순서
+  // 데이터: part=blog(PC가 매일 08:45 네이버 블로그 통계를 받아 요약, _도구/scripts/블로그/보드요약.cjs). 블로그 통계엔 글별 유입 검색어가 없어 「목표 검색어가 든 검색」 조회로 봄
+  const wdDay = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + '(' + WD[new Date(d + 'T00:00:00').getDay()] + ')';
+  const cmpTxt = (a, b, lab) => b ? lab + ' 대비 ' + (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a / b - 1) * 100)) + '%' : '';
+  function viewBlog() {
+    $('view').innerHTML = '<section class="sec hm"><div class="hm-hero"><span class="hm-lab">블로그</span><span class="hm-note">블로그 통계를 받는 중이에요</span></div>' + secClose;
+    loadPart('blog').then(B => {
+      if (S.ch !== '블로그') return;
+      if (!B || !B.posts) { msgView('블로그 통계를 받지 못했어요', 'PC의 블로그 통계 수집(매일 8시 45분)이 돌았는지 확인해 주세요.'); return; }
+      const up = (a, b) => a >= b ? 'up' : 'down';
+      const n28 = B.src28.reduce((a, r) => a + r[1], 0), nv = (B.src28.find(r => r[0] === '네이버 검색') || [0, 0])[1];
+      const lastM = B.srcM[B.srcM.length - 1], prevM = B.srcM[B.srcM.length - 2];
+      const cards = hmCards([
+        hmCard('최근 28일 조회', fmtM(B.v28), cmpTxt(B.v28, B.v28p, '직전 28일'), up(B.v28, B.v28p), '', spark(B.day.slice(-28).map(r => r[1]), '최근 28일 하루 조회')),
+        hmCard('최근 7일 조회', fmtM(B.v7), cmpTxt(B.v7, B.v7p, '직전 7일'), up(B.v7, B.v7p), '', spark(B.day.slice(-7).map(r => r[1]), '최근 7일 하루 조회')),
+        hmCard('네이버 검색 유입', pct0(n28 ? nv / n28 : null), prevM ? '지난달 ' + pct0(lastM[1] / lastM[3]) + ' · 전달 ' + pct0(prevM[1] / prevM[3]) : '', '', '최근 28일 조회 중 네이버 검색으로 들어온 몫'),
+      ]);
+      $('st1').textContent = md2(B.end) + ' 기준'; $('st1').title = '네이버 블로그 통계 ' + mdLabel(B.end) + '까지'; $('st2').textContent = '매일 8시 45분 수집'; $('st2').title = '';
+      const rk = p => { const m = /(\d+)/.exec(p.rk || ''); return m ? +m[1] : null; };
+      const posts = B.posts.map(p => {
+        const r = rk(p), when = whenTxt(p.d);
+        const m = (p.own ? '' : '<b class="hm-who">홍보단 글</b> · ') + wdDay(p.d) + (p.kw ? ' · 「' + esc(p.kw) + '」 ' + (r ? '<b class="num ' + (r <= 3 ? 'up' : r <= 10 ? '' : 'down') + '">' + r + '위</b>' : '순위 확인 전') : '');
+        return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', t: esc(p.t), v: '조회 ' + fmt(p.v), m, r: p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7), tip: '게시 ' + when + ' · 최근 7일 조회 ' + fmt(p.v7) + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
+      }).join('');
+      const src = pbars(B.src28.map(r => [r[0], r[1], n28 ? r[1] / n28 : 0, '조회 ' + fmt(r[1])]));
+      const kws = pbars(B.kwTop.map(r => [r[0], r[1], B.kwTop[0][1] ? r[1] / B.kwTop[0][1] : 0, '조회 ' + fmt(r[1])])).replace(/<b class="num">[^<]*<\/b>/g, '');
+      const old = B.old.map(o => hmRow({ tag: 'a', attr: 'href="' + esc(o.u) + '" target="_blank" rel="noopener"', t: esc(o.t), v: '조회 ' + fmt(o.v), m: dot(o.w) + ' 글', r: '최근 28일' })).join('');
+      $('view').innerHTML = '<section class="sec hm">' +
+        hmSec2('공식 블로그', mdLabel(B.end) + '까지', cards) +
+        hmSec2('새 글', '조회 큰 순', '<div class="hm-list">' + posts + '</div><p class="note">조회는 올린 뒤 누적 · 「목표 검색어로」는 그 검색어가 든 검색으로 블로그에 들어온 조회 · 순위는 월요일 확인</p>') +
+        hmSec2('들어오는 길', '최근 28일', src) +
+        hmSec2('월별 조회', B.mon.length + '달', '<div class="chart"><canvas id="blogMon"></canvas></div>') +
+        hmSec2('많이 들어온 검색어', '최근 28일', kws) +
+        hmSec2('아직 읽히는 옛 글', '최근 28일', '<div class="hm-list">' + old + '</div><p class="note">새로 고쳐 쓸 소재 후보</p>') + secClose;
+      draw('blogMon', { type: 'line', data: { labels: B.mon.map(r => r[0].slice(2).replace('-', '.')), datasets: [
+        { label: '조회', data: B.mon.map(r => r[1]), borderColor: css('--up'), backgroundColor: css('--up'), borderWidth: 2, pointRadius: 2, tension: 0.3 },
+        { label: '네이버 검색', data: B.mon.map(r => { const s = B.srcM.find(x => x[0] === r[0]); return s ? s[1] : null; }), borderColor: css('--muted'), backgroundColor: css('--muted'), borderWidth: 2, pointRadius: 2, borderDash: [4, 3], tension: 0.3, spanGaps: true }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'line' } }, tooltip: { callbacks: { label: c => c.dataset.label + ' ' + fmt(c.parsed.y) } } }, scales: { y: { beginAtZero: true, ticks: { callback: v => fmtM(v) } } } } });
+    });
+  }
       out.push({ id: 'stale:' + s.concat(a).join(',') + ':' + d.d1, t: s.concat(a).map(chName).join(' · ') + (s.length ? ' 데이터가 새로 안 들어왔어요' : ' 계정 지표가 멈춰 있어요'),
         b: !s.length ? a.map(chName).join(' · ') + ' 계정 지표가 ' + mdLabel(d.d0) + '부터 ' + mdLabel(d.d1) + '까지 그대로예요. 월요일마다 갱신되는 Supermetrics 탭이 안 돌았을 수 있어요. 게시물 조회는 따로 받아서 영향이 없어요.' : (s.length ? s.map(chName).join(' · ') + ' 게시물 값' : '') + (s.length && a.length ? ', ' : '') + (a.length ? a.map(chName).join(' · ') + ' 계정 지표' : '') + '가 ' + mdLabel(d.d0) + '과 ' + mdLabel(d.d1) + ' 기록에서 똑같아요. 그래서 이 기간에 늘어난 조회는 0으로 치지 않고 합계에서 뺐어요. ' + (s.concat(a).every(isBench) ? '타 대학은 좋아요·댓글을 인스타 API로 매일, 릴스 조회를 Supermetrics 공개 원본으로 월요일에 받아요. 계정이 비공개로 바뀌었거나 API가 막혔는지 확인할게요.' : '스냅샷 시트의 Supermetrics 예약 갱신이 돌았는지 확인해 주세요.') });
     }
