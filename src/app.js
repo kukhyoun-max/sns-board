@@ -5152,22 +5152,9 @@
     if (S.view !== 'brief' && $('tdRe')) $('tdRe').remove();
     Object.keys(charts).forEach(k => { if (k !== 'dCanvas') { charts[k].destroy(); delete charts[k]; } });
     save(); syncChrome();
+    if (S.ch === '블로그') { if ($('tdRe')) $('tdRe').remove(); viewBlog(); return; }
     ({ brief: viewBrief, strategy: viewStrategy, maker: viewMaker, season: viewSeason, ads: viewAds, explore: viewExplore, hall: viewHall, export: viewExport }[S.view] || viewBrief)();
   }
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'explore') renderTrend(); }, 150); });
-
-  // 채널별 기록 여부 · 메타 광고(인스타 게시물 홍보) 연결
-  const hasRec = (c, i) => !!(D.rec && D.rec[c] && D.rec[c][i]);
-  // 광고 캠페인이 일별 리포트가 아니라 「광고 추가 입력」의 합계에서 온 것이면 표시
-  const manTag = c => c && c.manual ? ' <span class="tag p-col" title="' + esc(c.manual) + '">합계 입력</span>' : '';
-  // 원본 미갱신 기간이면 그 기간 증가분은 0이 아니라 '셀 수 없음'. 마지막 기간은 D.stale(서버 fresh 정보 우선), 그 전 기간은 D.staleIdx
-  const staleAt = (c, i) => i === D.dates.length - 1 ? !!(D.stale && D.stale[c]) : !!(D.staleIdx && D.staleIdx[c] && D.staleIdx[c].includes(i));
-  // 알림 목록: 데이터가 멈췄거나 새로 안 들어온 것. id에 날짜를 넣어 상황이 바뀌면 다시 새 알림으로 뜬다
-  function notices() {
-    const out = [], s = Object.keys(D.stale || {}), a = Object.keys(D.acctStale || {}).filter(c => !s.includes(c));
-    if (S.ch === '블로그') { if ($('tdRe')) $('tdRe').remove(); viewBlog(); return; }
-    if (s.length || a.length) {
-      const d = (D.stale || {})[s[0]] || (D.acctStale || {})[a[0]];
 
   // ═════════ 공식 블로그(2026-12-02 담당자 「블로그도 다시 시작하니까 대시보드에」 → 추천안 「진행해」) ═════════
   // 목적: 수험생·학부모가 학교 이름을 검색할 때 우리 글이 먼저 보이는지. 새 글 → 들어오는 길 → 월별 흐름 → 아직 읽히는 옛 글 순서
@@ -5210,6 +5197,19 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'line' } }, tooltip: { callbacks: { label: c => c.dataset.label + ' ' + fmt(c.parsed.y) } } }, scales: { y: { beginAtZero: true, ticks: { callback: v => fmtM(v) } } } } });
     });
   }
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'explore') renderTrend(); }, 150); });
+
+  // 채널별 기록 여부 · 메타 광고(인스타 게시물 홍보) 연결
+  const hasRec = (c, i) => !!(D.rec && D.rec[c] && D.rec[c][i]);
+  // 광고 캠페인이 일별 리포트가 아니라 「광고 추가 입력」의 합계에서 온 것이면 표시
+  const manTag = c => c && c.manual ? ' <span class="tag p-col" title="' + esc(c.manual) + '">합계 입력</span>' : '';
+  // 원본 미갱신 기간이면 그 기간 증가분은 0이 아니라 '셀 수 없음'. 마지막 기간은 D.stale(서버 fresh 정보 우선), 그 전 기간은 D.staleIdx
+  const staleAt = (c, i) => i === D.dates.length - 1 ? !!(D.stale && D.stale[c]) : !!(D.staleIdx && D.staleIdx[c] && D.staleIdx[c].includes(i));
+  // 알림 목록: 데이터가 멈췄거나 새로 안 들어온 것. id에 날짜를 넣어 상황이 바뀌면 다시 새 알림으로 뜬다
+  function notices() {
+    const out = [], s = Object.keys(D.stale || {}), a = Object.keys(D.acctStale || {}).filter(c => !s.includes(c));
+    if (s.length || a.length) {
+      const d = (D.stale || {})[s[0]] || (D.acctStale || {})[a[0]];
       out.push({ id: 'stale:' + s.concat(a).join(',') + ':' + d.d1, t: s.concat(a).map(chName).join(' · ') + (s.length ? ' 데이터가 새로 안 들어왔어요' : ' 계정 지표가 멈춰 있어요'),
         b: !s.length ? a.map(chName).join(' · ') + ' 계정 지표가 ' + mdLabel(d.d0) + '부터 ' + mdLabel(d.d1) + '까지 그대로예요. 월요일마다 갱신되는 Supermetrics 탭이 안 돌았을 수 있어요. 게시물 조회는 따로 받아서 영향이 없어요.' : (s.length ? s.map(chName).join(' · ') + ' 게시물 값' : '') + (s.length && a.length ? ', ' : '') + (a.length ? a.map(chName).join(' · ') + ' 계정 지표' : '') + '가 ' + mdLabel(d.d0) + '과 ' + mdLabel(d.d1) + ' 기록에서 똑같아요. 그래서 이 기간에 늘어난 조회는 0으로 치지 않고 합계에서 뺐어요. ' + (s.concat(a).every(isBench) ? '타 대학은 좋아요·댓글을 인스타 API로 매일, 릴스 조회를 Supermetrics 공개 원본으로 월요일에 받아요. 계정이 비공개로 바뀌었거나 API가 막혔는지 확인할게요.' : '스냅샷 시트의 Supermetrics 예약 갱신이 돌았는지 확인해 주세요.') });
     }
