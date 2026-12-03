@@ -404,11 +404,11 @@
   };
   const ovThumb = it => {
     if (it.c === '유튜브') return ytId(it.u) ? ytThumb(ytId(it.u), ytShortish(it.t)) : '';
-    const th = thFind(it); if (th) return th;
+    // 선명한 메타 원본(최근 게시물)이 먼저, 저장해 둔 작은 썸네일(th/, 짧은 변 200px)은 원본이 없는 옛 게시물에만(2026-12-03 담당자 「화질이 깨지네」)
     const T = (TD.d && TD.d.thumbs) || [];
     if (it.u) { const r = T.find(x => x[0] === igCode(it.u)); if (r) return r[3]; }
     const k = ovKey(it.n), r = k.length >= 4 && T.find(x => x[4] === it.c && Math.abs(daysBetween(x[1], it.d)) <= 1 && ovKey(x[2]).slice(0, k.length) === k.slice(0, ovKey(x[2]).length));
-    return r ? r[3] : '';
+    return r ? r[3] : (TD.d && TD.d.thumbs) || Math.abs(daysBetween(it.d, D.updated)) > 90 ? thFind(it) : '';
   };
   const needThumbs = again => { if (TD.d && TD.d.thumbs) return; if (needThumbs.w) return; needThumbs.w = 1; loadToday(false).then(() => { needThumbs.w = 0; if (TD.d && TD.d.thumbs) again(); }, () => { needThumbs.w = 0; }); };
   const OV_WAIT = [];
