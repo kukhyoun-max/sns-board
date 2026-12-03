@@ -94,7 +94,7 @@
 /* 하단 내비 (토스형) */
 .app { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.bnav .in { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.bnav .in { max-width: 1080px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } /* 메뉴 개수만큼 칸을 나눔(12-03 「역대」 합친 뒤 8칸 고정이라 오른쪽 한 칸이 비었음) */
 .bnav button { border: 0; background: none; padding: 9px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: var(--fs-tag); font-weight: 600; color: #b0b8c1; cursor: pointer; }
 .bnav button svg { width: 25px; height: 25px; }
 .bnav button[aria-current="page"] { color: var(--fg); }
