@@ -3349,9 +3349,10 @@ function metaStep_(ss, today, logs) {
   addMetaActs_(logs);
   const conf = metaConf_();
   if (!conf) { logs.push([new Date(), '메타 광고 API', 0, '건너뜀: 스크립트 속성 META_TOKEN·META_ACCOUNT 없음']); return; }
-  // 과거 채우기가 덜 끝났는데 예약이 없으면 1분 뒤로 예약(편집기에서 다시 누르지 않아도 이어짐)
-  if (PropertiesService.getScriptProperties().getProperty('META_BF') && !ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backfillMeta'))
-    ScriptApp.newTrigger('backfillMeta').timeBased().after(60 * 1000).create();
+  // 과거 채우기가 덜 끝났으면 예약을 새로 걺(편집기에서 다시 누르지 않아도 이어짐).
+  // 2026-12-04: 「예약이 없을 때만」이던 조건을 없앰 — 한 번 울린 1회용 예약은 지워지기 전까지 목록에 남아서, 10/29 잠금으로 건너뛴 뒤
+  // 「예약 있음」으로 보여 5주 동안 다시 걸리지 않았음(0075 계정 2026-07~10 일별이 비어 있던 원인). 기록은 잠금 안에서 돌아 채우기가 동시에 돌 일은 없음
+  if (PropertiesService.getScriptProperties().getProperty('META_BF')) metaBfSchedule_(10);
   const ds = ss.getSheetByName(META_DAILY_SHEET);
   if (!ds || ds.getLastRow() < 2) logs.push([new Date(), '메타 광고 API', 0, '경고: 「' + META_DAILY_SHEET + '」 탭이 비어 있음 — 편집기에서 backfillMeta를 한 번 실행하세요']);
   const to = shiftDate_(today, -1), from = shiftDate_(today, -META_DAYS);
@@ -3363,7 +3364,18 @@ function metaStep_(ss, today, logs) {
 // 처음 한 번(편집기에서 실행): 메타가 허용하는 가장 오래된 날(37개월 전 다음 날)부터 어제까지 한 달씩 받아 「메타 일별」을 채움
 // 첫 구간이 기간 한도(code 100)에 걸리면 그 달은 건너뛰고 다음 달부터 받음. 그 이전은 「메타 광고」 수동 탭(2023-06~)이 맡음
 // 한 달 받을 때마다 탭에 바로 쓰고 진행 위치를 스크립트 속성 META_BF에 남김. 4분 30초가 지나면 멈추고 1분 뒤 자기 자신을 다시 예약(끝까지 자동)
+// backfillMeta 예약을 모두 지우고 min분 뒤 하나만 다시 걺
+function metaBfSchedule_(min) {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'backfillMeta').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('backfillMeta').timeBased().after(min * 60 * 1000).create();
+}
 function backfillMeta() {
+  const r = backfillMetaRun_();
+  // 다른 기록이 잠금을 잡고 있어 건너뛰었으면(null) 10분 뒤 다시(2026-12-04, 예전엔 여기서 끊겨 다시 걸리지 않았음)
+  if (r === null && PropertiesService.getScriptProperties().getProperty('META_BF')) metaBfSchedule_(10);
+  return r;
+}
+function backfillMetaRun_() {
   return withLock_('메타 과거 채우기', () => {
     const ss = SpreadsheetApp.getActive() || SpreadsheetApp.openById(SS_ID);
     const p = PropertiesService.getScriptProperties(), t0 = Date.now();
