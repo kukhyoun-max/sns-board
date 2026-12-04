@@ -5524,6 +5524,8 @@
     if (S.view === 'hall') S.view = 'explore'; // 역대는 콘텐츠로 합침(2026-12-03)
     if (!VIEWS.some(v => v[0] === S.view)) S.view = 'brief';
     buildChrome(); render();
+    // 2026-12-04 담당자 「블로그는 아직도 누르면 로딩이 되네」: 기기 저장본(viewBlog)은 그 기기에서 두 번째로 열 때부터만 먹음 → 보드를 열고 3초 뒤 블로그 데이터를 미리 받아 둠(처음 쓰는 기기·저장이 안 남는 앱 안 브라우저도 누르면 바로)
+    setTimeout(() => { if (!PART.blog) loadPart('blog').then(B => { if (B && B.posts) cacheBlogPut(B); }); }, 3000);
     const rer = () => { render(); };
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rer); } catch (e) {}
     new MutationObserver(rer).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
