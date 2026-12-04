@@ -5226,7 +5226,15 @@
     if (size > 1) P.subtitle = { display: true, text: '한 칸 = ' + size + '개', align: 'start', color: css('--muted'), font: { size: 13 }, padding: { bottom: 6 } };
   }
   const unitBg = (n, dir) => 'background:repeating-linear-gradient(to ' + dir + ',var(--c-u) 0,var(--c-u) calc(100% / ' + n + ' - 2px),transparent calc(100% / ' + n + ' - 2px),transparent calc(100% / ' + n + '))';
-  function draw(id, cfg) { if ((cfg.plugins || []).includes(unitCells)) unitCfg(cfg); if (charts[id]) charts[id].destroy(); const el = $(id); if (!el) return; el.setAttribute('role', 'img'); el.setAttribute('aria-label', chartLabel(cfg)); charts[id] = new Chart(el, cfg); }
+  // 그래프 애니메이션(2026-12-04 담당자 「블로그 그래프처럼 다른 탭에서도」 → 「배포해」): 탭을 열고 처음 그릴 때만 0.5초.
+  // 같은 탭에서 필터·기간·창 크기·새 데이터로 다시 그리면 바로 그림(누를 때마다 0부터 올라오지 않게). 상세 창 그래프·움직임 줄이기 설정은 안 움직임
+  let animTab = '', animSeen = new Set();
+  const noMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function animFor(id) {
+    if (noMotion || ['dCanvas', 'kCanvas', 'aCanvas'].includes(id)) return false;
+    if (animSeen.has(id)) return false; animSeen.add(id); return { duration: 500, easing: 'easeOutQuart' };
+  }
+  function draw(id, cfg) { if ((cfg.plugins || []).includes(unitCells)) unitCfg(cfg); if (charts[id]) charts[id].destroy(); const el = $(id); if (!el) return; el.setAttribute('role', 'img'); el.setAttribute('aria-label', chartLabel(cfg)); (cfg.options = cfg.options || {}).animation = animFor(id); charts[id] = new Chart(el, cfg); }
 
   // ───────── 렌더 ─────────
   function wireScroll() { document.querySelectorAll('.tw').forEach(w => { if (w.__sc) return; w.__sc = 1; const f = () => { w.classList.toggle('scrolled', w.scrollLeft > 2); w.classList.toggle('end', w.scrollLeft + w.clientWidth >= w.scrollWidth - 2); }; w.addEventListener('scroll', f, { passive: true }); f(); }); }
@@ -5257,6 +5265,7 @@
     renderBell();
     if (S.view !== 'brief' && $('tdRe')) $('tdRe').remove();
     Object.keys(charts).forEach(k => { if (k !== 'dCanvas') { charts[k].destroy(); delete charts[k]; } });
+    { const t = S.view + '|' + S.ch; if (t !== animTab) { animTab = t; animSeen = new Set(); } } // 탭이 바뀌면 그 탭 그래프를 다시 한 번 움직임(animFor)
     save(); syncChrome();
     if (S.ch === '블로그') { if ($('tdRe')) $('tdRe').remove(); viewBlog(); return; }
     ({ brief: viewBrief, strategy: viewStrategy, maker: viewMaker, season: viewSeason, ads: viewAds, explore: viewExplore, hall: viewHall, export: viewExport }[S.view] || viewBrief)();
