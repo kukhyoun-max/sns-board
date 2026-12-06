@@ -941,6 +941,8 @@
     return '<div class="kpi-row n' + t.length + '">' + t.join('') + '</div>';
   }
   // 지금 볼 것: 갱신할 때마다 다시 계산하는 주의 목록(최대 4줄). 게시물 줄은 누르면 상세
+  // 로고만 있는 채널 뒤에는 「·」 대신 빈칸(2026-12-07 담당자 「로고 사이에 왜 .이 들어가지?」). hong처럼 글자가 붙으면 「·」 그대로
+  const chSep = c => LOGO[c] && c !== 'hong._.video' ? ' ' : ' · ';
   const chTxt = c => LOGO[c] ? '<span class="chl">' + lg(c) + (c === 'hong._.video' ? '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>' : '') + '</span>' : '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>';
   function attnHtml(chs, w) {
     const A = [], n = D.dates.length - 1, mi = D.dates.indexOf(w.mon), j = mi >= 0 && mi < n ? mi : n - 1;
@@ -1876,7 +1878,7 @@
     const combo = r => esc(r.g) + ' × ' + esc(fmtType(r.t));
     const G = [];
     // 2026-10-25 스튜디오형: 왼쪽 큰 % + 조합 + 근거 한 줄
-    const idea = (attr, v, vc, t, c, m, cls) => '<button ' + attr + ' class="idea-r' + (cls ? ' ' + cls : '') + '"><b class="num ' + vc + '">' + v + '</b><span class="idea-b"><strong>' + t + '</strong><small>' + chTxt(c) + ' · ' + m + '</small></span></button>';
+    const idea = (attr, v, vc, t, c, m, cls) => '<button ' + attr + ' class="idea-r' + (cls ? ' ' + cls : '') + '"><b class="num ' + vc + '">' + v + '</b><span class="idea-b"><strong>' + t + '</strong><small>' + chTxt(c) + chSep(c) + m + '</small></span></button>';
     if (P.more.length) G.push(hmSec('더 만들기', '왼쪽 = 최근 1년 조회 평소 대비', '<div class="idea">' + P.more.map(r => idea(go('c:' + r.k, '더 만들기 · ' + r.g + ' × ' + fmtType(r.t)), vsP(r.idx), 'up', combo(r), r.c, r.n + '개 · 히트율 ' + pct0(r.hit) + ' · 최근 2달 ' + r.recent + '개')).join('') + '</div>' + '<p class="hm-note">→ 잘 되는데 최근 2달 덜 올렸어요. 다음 기획에 하나 넣어 보세요.</p>'));
     if (P.less.length) G.push(hmSec('줄이거나 바꾸기', '', '<div class="idea">' + P.less.map(r => idea(go('c:' + r.k, '줄이거나 바꾸기 · ' + r.g + ' × ' + fmtType(r.t)), vsP(r.idx), 'down', combo(r), r.c, '최근 2달 ' + r.recent + '개' + (r.alt ? ' · ' + esc(fmtType(r.alt.t)) + '면 <b class="up">' + vsP(r.alt.idx) + '</b>' : ''), 'less')).join('') + '</div>' + '<p class="hm-note">→ 많이 올렸는데 약해요. ' + (P.less.some(r => r.alt) ? '오른쪽 아래 형식으로 바꾸거나 ' : '') + '횟수를 줄여 보세요.</p>'));
     if (P.again.length) G.push(hmSec('작년 이맘때 잘 된 것', '', P.again.map(it => hmRow({ tag: 'button', attr: go('a:again', '작년 이맘때 잘 된 것'), thumb: ovImg(it, 'hm-th ov-th'), c: it.c, t: esc(title(it.n)), v: vsP(ratio(it)), vc: 'up', m: dot(it.d), r: mName(it) + ' ' + fmtK(mainVal(it)) })).join('') + '<p class="hm-note">→ 곧 같은 시기가 와요. 올해 버전으로 다시 만들어 보세요.</p>'));
@@ -3442,7 +3444,7 @@
     $('tbody').innerHTML = L.slice(0, S.tblShown).map((it, i) => '<tr data-i="' + i + '">' + C.map(c => {
       const v = c.v(it);
       if (c.k === 'p') return '<td>' + ptag(v) + adtag(it) + coTag(it) + aiTag(it) + archTag(it) + credTag(it) + susTag(it) + hidTag(it) + '</td>';
-      if (c.k === 'n') { const ty = typeShort(it.t); return '<td class="tt2"><span class="ct">' + ovImg(it, 'hm-th ov-th') + '<span class="ct-b"><b>' + esc(title(it.n)) + '</b><small>' + chTxt(it.c) + (ty ? ' · ' + esc(ty) : '') + ' · ' + whenTxt(it.d) + '</small></span></span></td>'; }
+      if (c.k === 'n') { const ty = typeShort(it.t); return '<td class="tt2"><span class="ct">' + ovImg(it, 'hm-th ov-th') + '<span class="ct-b"><b>' + esc(title(it.n)) + '</b><small>' + chTxt(it.c) + (ty ? chSep(it.c) + esc(ty) + ' · ' : chSep(it.c)) + whenTxt(it.d) + '</small></span></span></td>'; }
       if (c.n) return '<td class="n">' + (c.f ? c.f(v, it) : fmt(v)) + '</td>';
       if (c.f) return '<td title="' + esc(dot(v)) + '">' + c.f(v, it) + '</td>';
       return '<td>' + esc(v) + '</td>';
@@ -4186,7 +4188,7 @@
     const tag = o.tag || 'div';
     return '<' + tag + ' class="hm-row' + (o.cls ? ' ' + o.cls : '') + '"' + (o.attr ? ' ' + o.attr : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '>' + (o.thumb || '') +
       '<span class="hm-rb"><span class="hm-r1"><span class="hm-t">' + o.t + '</span>' + (o.v ? '<b class="num ' + (o.vc || '') + '">' + o.v + '</b>' : '') + '</span>' +
-      '<span class="hm-r2"><span class="hm-m">' + (o.c ? chTxt(o.c) + (o.m ? ' · ' : '') : '') + (o.m || '') + '</span>' + (o.r ? '<span class="hm-x">' + o.r + '</span>' : '') + '</span></span></' + tag + '>';
+      '<span class="hm-r2"><span class="hm-m">' + (o.c ? chTxt(o.c) + (o.m ? chSep(o.c) : '') : '') + (o.m || '') + '</span>' + (o.r ? '<span class="hm-x">' + o.r + '</span>' : '') + '</span></span></' + tag + '>';
   }
   // lv = 제목 단계(홈 구역은 2, 전략 화면 안 묶음은 3 — 2026-10-24 점검 6번). 오른쪽 부제는 잘릴 수 있어 title로 전문
   const hmSec = (h, right, body, lv) => '<div class="hm-sec"><div class="hm-h"><h' + (lv || 3) + '>' + h + '</h' + (lv || 3) + '>' + (right ? '<span title="' + esc(String(right).replace(/<[^>]*>/g, '')) + '">' + right + '</span>' : '') + '</div>' + body + '</div>';
