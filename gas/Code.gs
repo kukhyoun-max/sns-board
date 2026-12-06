@@ -2829,9 +2829,39 @@ function loadAds_(ss) {
         .filter(c => c.n && (c.st === 'ENABLED' || (c.to && c.to >= cut && c.from <= c.to)));
     }
   } catch (e) { out.error = (out.error ? out.error + ' / ' : '') + GLIVE_SHEET + ': ' + e.message; }
+  // 2026-12-06 「지금 집행 중 정보 더·분석도」: 동영상 조회수 · 연령 · 게재 위치 · 입찰 목표
+  //  · camps[].v = [조회, 그 영상 노출, 그 영상 비용] — 「구글애즈 동영상」 탭(구글애즈 스크립트) 캠페인 합. 조회율·조회당 비용과 직전 비교
+  //  · gv = 최근 30일 안에 집행한 캠페인의 영상별 [캠페인, 영상 ID, 제목, 노출, 조회, 비용]
+  //  · gx = 같은 캠페인의 { age: [[연령, 노출, 클릭, 비용, 조회]], place: [[유형::이름, 노출, 클릭, 비용]], cpv: 입찰 목표(원) } — 「구글애즈 분해」 탭
+  try {
+    const cut30 = Utilities.formatDate(new Date(Date.now() - 30 * 864e5), TZ, 'yyyy-MM-dd');
+    const recent = {}, byN = {};
+    out.camps.forEach(c => { byN[c.n] = c; if (c.to >= cut30) recent[c.n] = 1; });
+    (out.live || []).forEach(c => { recent[c.n] = 1; });
+    const vs = ss.getSheetByName(GVID_SHEET), vv = vs && vs.getLastRow() > 1 ? vs.getDataRange().getValues() : [];
+    const vh = vv.length ? vv[0].map(h => String(h).trim()) : [], at = h => vh.indexOf(h);
+    const ci = at('Campaign'), ii = at('Video ID'), ti = at('Video title'), mi = at('Impr.'), wi = at('Views'), oi = at('Cost');
+    out.gv = [];
+    if (ci >= 0 && wi >= 0) vv.slice(1).forEach(r => {
+      const c = String(r[ci]).trim(), o = byN[c]; if (!o) return;
+      const imp = n_(r[mi]), w = n_(r[wi]), cost = n_(r[oi]);
+      const v = o.v = o.v || [0, 0, 0]; v[0] += w; v[1] += imp; v[2] += cost;
+      if (recent[c]) out.gv.push([c, String(r[ii] || ''), String(r[ti] || ''), imp, w, Math.round(cost)]);
+    });
+    out.camps.forEach(c => { if (c.v) c.v = c.v.map(x => Math.round(x)); });
+    out.gx = {};
+    const bs = ss.getSheetByName(GBRK_SHEET);
+    if (bs && bs.getLastRow() > 1) bs.getRange(2, 1, bs.getLastRow() - 1, 7).getValues().forEach(r => {
+      const k = String(r[0]).trim(), c = String(r[1]).trim(); if (!recent[c]) return;
+      const o = out.gx[c] = out.gx[c] || { age: [], place: [] };
+      if (k === 'age') o.age.push([String(r[2]), n_(r[3]), n_(r[4]), n_(r[5]), n_(r[6])]);
+      else if (k === 'place') o.place.push([String(r[2]), n_(r[3]), n_(r[4]), n_(r[5])]);
+      else if (k === 'target' && String(r[2]) === 'cpv') o.cpv = n_(r[5]);
+    });
+  } catch (e) { out.error = (out.error ? out.error + ' / ' : '') + '동영상 조회·분해: ' + e.message; }
   return out;
 }
-const GLIVE_SHEET = '구글애즈 캠페인';
+const GLIVE_SHEET = '구글애즈 캠페인', GBRK_SHEET = '구글애즈 분해';
 
 // 대시보드 items에 태그·광고 붙이기 (items: buildDashboardData_의 결과, keys: 같은 순서의 원본 키)
 function attachTags_(ss, items, keys) {
@@ -2952,7 +2982,7 @@ function attachTags_(ss, items, keys) {
     const v = it.L || it.h.filter(Boolean).pop() || [];
     if (isAdPattern({ views: v[0], likes: v[1] })) it.ad = { s: '패턴', k: [] };
   });
-  return { roles: T.roles, ads: { end: A.end, daily: A.daily, camps: A.camps, rows: A.rows, plans: A.plans, live: A.live || [], meta: loadMeta_(ss), fx: Number(PropertiesService.getScriptProperties().getProperty('META_KRW_PER_USD')) || 0, error: A.error || '', src: A.src || [], manualEnd: A.manualEnd || '', ran: gadsRun_(ss) } };
+  return { roles: T.roles, ads: { end: A.end, daily: A.daily, camps: A.camps, rows: A.rows, plans: A.plans, live: A.live || [], gv: A.gv || [], gx: A.gx || {}, meta: loadMeta_(ss), fx: Number(PropertiesService.getScriptProperties().getProperty('META_KRW_PER_USD')) || 0, error: A.error || '', src: A.src || [], manualEnd: A.manualEnd || '', ran: gadsRun_(ss) } };
 }
 
 // ───────── 인스타그램 과거 기록 (엑셀로 기록하던 시기) ─────────
@@ -3296,6 +3326,36 @@ function metaDailySplit_(conf, from, to) {
     return metaDailySplit_(conf, from, mid).concat(metaDailySplit_(conf, shiftDate_(mid, 1), to));
   }
 }
+// 메타 연령·게재 위치(2026-12-06 「지금 집행 중 정보 더·분석도」) → 「메타 분해」 탭. 캠페인 전체 기간 합.
+// (종류, 캠페인 ID, 구분)으로 합쳐 씀 — 이번에 못 받은 줄은 그대로 둠(메타 데이터 지키기). ids: 매일은 최근 집행 캠페인 ID, null이면 전체(과거 채우기, 비동기 보고서)
+const META_BRK_SHEET = '메타 분해';
+const META_BRK_HEAD = ['종류', '캠페인 ID', '캠페인 이름', '구분', '지출', '노출', '링크 클릭', '랜딩 조회', '받은 시각'];
+const META_BRK = [['age', 'age'], ['place', 'publisher_platform,platform_position']];
+function metaBrk_(ss, conf, ids) {
+  const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), rows = [];
+  if (ids && !ids.length) return 0;
+  META_BRK.forEach(([kind, b]) => {
+    const params = { level: 'campaign', date_preset: 'maximum', breakdowns: b, limit: 500, fields: 'campaign_id,campaign_name,spend,impressions,inline_link_clicks,actions' };
+    let got = [];
+    if (ids) { params.filtering = JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: ids }]); got = metaAll_(conf, '/insights', params); }
+    else conf.acts.forEach(act => { try { Array.prototype.push.apply(got, metaAsync_(conf, act, params)); } catch (e) { conf.warn.push(act.slice(-4) + ' ' + kind + ': ' + e.message); } });
+    got.filter(r => Number(r.spend) || Number(r.impressions)).forEach(r => rows.push([kind, String(r.campaign_id), r.campaign_name,
+      kind === 'age' ? String(r.age || '') : String(r.publisher_platform || '') + '::' + String(r.platform_position || ''),
+      Number(r.spend) || 0, Number(r.impressions) || 0, Number(r.inline_link_clicks) || 0, metaAct_(r, 'landing_page_view'), now]));
+  });
+  if (!rows.length) return 0;
+  const sh = ss.getSheetByName(META_BRK_SHEET) || ss.insertSheet(META_BRK_SHEET);
+  const W = META_BRK_HEAD.length;
+  const all = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, W).getValues().map(r => [String(r[0]), String(r[1]), String(r[2]), String(r[3])].concat(r.slice(4))) : [];
+  const at = {}, key = r => r[0] + '§' + r[1] + '§' + r[3];
+  all.forEach((r, i) => { at[key(r)] = i; });
+  rows.forEach(r => { const k = key(r); if (k in at) all[at[k]] = r; else { at[k] = all.length; all.push(r); } });
+  sh.getRange(1, 1, 1, W).setValues([META_BRK_HEAD]).setFontWeight('bold');
+  if (all.length) sh.getRange(2, 1, all.length, 4).setNumberFormat('@');
+  putRows_(sh, all, W);
+  sh.setFrozenRows(1);
+  return rows.length;
+}
 // 「메타 일별」에 (날짜, 캠페인 ID)로 합쳐 씀: 새로 받은 줄만 바꾸고, 이번에 못 받은 줄(일부 계정 실패·일시 오류로 건너뛴 구간·지출 0으로 빠진 날)은 그대로 둠
 // (2026-10-30 「메타 데이터 잃는 건 절대 금지」 — 예전엔 from~to 줄을 다 지우고 새로 받은 것만 써서, 계정 하나가 실패하면 그 계정 37일치가 사라졌음)
 function metaMergeDaily_(ss, rows) {
@@ -3359,7 +3419,9 @@ function metaStep_(ss, today, logs) {
   const rows = metaDailySplit_(conf, from, to);
   const n = metaMergeDaily_(ss, rows);
   const r = metaRefreshInfo_(ss, conf);
-  logs.push([new Date(), '메타 광고 API', rows.length, '정상 — ' + from + '~' + to + ' 일별 ' + rows.length + '행(탭 전체 ' + n + '행) · 캠페인 ' + r.camps + '개 · 소재 ' + r.ads + '개' + (conf.warn.length ? ' · 일부 계정 실패: ' + conf.warn.join(' / ').slice(0, 200) : '')]);
+  let nb = '';
+  try { nb = ' · 연령·게재 위치 ' + metaBrk_(ss, conf, rows.filter(x => x[3] > 0 || x[4] > 0).map(x => x[1]).filter((x, i, a) => a.indexOf(x) === i)) + '줄'; } catch (e) { nb = ' · 연령·게재 위치 실패: ' + e.message; }
+  logs.push([new Date(), '메타 광고 API', rows.length, '정상 — ' + from + '~' + to + ' 일별 ' + rows.length + '행(탭 전체 ' + n + '행) · 캠페인 ' + r.camps + '개 · 소재 ' + r.ads + '개' + nb + (conf.warn.length ? ' · 일부 계정 실패: ' + conf.warn.join(' / ').slice(0, 200) : '')]);
 }
 // 처음 한 번(편집기에서 실행): 메타가 허용하는 가장 오래된 날(37개월 전 다음 날)부터 어제까지 한 달씩 받아 「메타 일별」을 채움
 // 첫 구간이 기간 한도(code 100)에 걸리면 그 달은 건너뛰고 다음 달부터 받음. 그 이전은 「메타 광고」 수동 탭(2023-06~)이 맡음
@@ -3446,6 +3508,15 @@ function loadMetaApi_(ss) {
   });
   const recent = shiftDate_(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), -3);
   const r2 = v => Math.round(v * 100) / 100;
+  const cut30 = shiftDate_(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), -30), bx = {};
+  try {
+    const bs = ss.getSheetByName(META_BRK_SHEET);
+    if (bs && bs.getLastRow() > 1) bs.getRange(2, 1, bs.getLastRow() - 1, META_BRK_HEAD.length).getValues().forEach(r => {
+      const id = String(r[1]), k = String(r[0]); if (!by[id] || by[id].end < cut30 || (k !== 'age' && k !== 'place')) return;
+      const o = bx[id] = bx[id] || { age: [], place: [] };
+      o[k].push([String(r[3]), r2(Number(r[4]) || 0), Number(r[5]) || 0, Number(r[6]) || 0, Number(r[7]) || 0]);
+    });
+  } catch (e) {}
   return Object.keys(by).map(id => {
     const o = by[id], c = info[id] || {}, obj = c.obj || '';
     // 목표별 결과: 트래픽 = 랜딩 페이지 조회(없으면 링크 클릭), 참여 = 게시물 참여, 인지도 = 도달, 동영상 = 영상 조회
@@ -3456,7 +3527,8 @@ function loadMetaApi_(ss) {
     return { n: o.n, st: st, res: res == null ? null : Math.round(res), rt: rt, reach: c.reach || null, budget: null, spend: r2(o.spend), cur: c.cur || 'USD',
       end: o.end, from: o.from, imp: o.imp, clk: o.clk, lpv: o.lpv, api: 1, mo: Object.keys(o.mo).sort().map(k => [k, r2(o.mo[k][0]), o.mo[k][1]]),
       // 켜진 캠페인만 날짜별 [날짜, 지출, 노출, 링크 클릭] — 보드 광고 탭 「지금 집행 중」 그래프(2026-12-03, 응답 크기 때문에 켜진 것만)
-      dy: st === 'active' ? Object.keys(o.dy).sort().map(k => [k, r2(o.dy[k][0]), o.dy[k][1], o.dy[k][2]]) : undefined };
+      dy: st === 'active' ? Object.keys(o.dy).sort().map(k => [k, r2(o.dy[k][0]), o.dy[k][1], o.dy[k][2]]) : undefined,
+      bx: bx[id] };
   });
 }
 
@@ -5748,8 +5820,17 @@ function backfillExtras() {
     done.vidOld = 1;
     parts.push('유튜브 2017~2023 영상 분석 ' + n + '개');
   }
+  // ⑯ 메타 연령·게재 위치 전체 캠페인(2026-12-06, 매일 수집은 최근 집행 캠페인만)
+  if (!done.metaBrk && left() > 150 * 1000) {
+    const conf = metaConf_();
+    if (!conf) done.metaBrk = 1;
+    else {
+      try { const n = metaBrk_(ss, conf, null); if (!conf.warn.length) done.metaBrk = 1; parts.push('메타 연령·게재 위치 ' + n + '줄' + (conf.warn.length ? '(일부 실패: ' + conf.warn.join(' / ').slice(0, 200) + ')' : '(완료)')); }
+      catch (e) { parts.push('메타 연령·게재 위치 실패: ' + e.message); }
+    }
+  }
   p.setProperty('BACKFILL_DONE', JSON.stringify(done));
-  const all = done.aud2 && done.vid2 && done.ig && done.cm2 && done.chOld && done.igHist && done.ytr && done.vidAud2 && done.igFt && done.aud3 && done.rep2 && done.igMore && done.igPm2 && done.igCm2 && done.vidOld;
+  const all = done.aud2 && done.vid2 && done.ig && done.cm2 && done.chOld && done.igHist && done.ytr && done.vidAud2 && done.igFt && done.aud3 && done.rep2 && done.igMore && done.igPm2 && done.igCm2 && done.vidOld && done.metaBrk;
   const nextAt = backfillNext_();
   const tail = all ? ' · 전부 끝남' : nextAt ? ' · 오늘 밤 0시에 이어서(낮에는 쉼)' : ' · 1분 뒤 자동으로 이어서';
   logRows_(ss, [[new Date(), '과거 채우기', 0, parts.join(' · ') + ytaFailText_() + ' — ' + Math.round((Date.now() - t0) / 1000) + '초' + tail]]);
@@ -5767,7 +5848,7 @@ function backfillExtras() {
 // 과거 채우기에 아직 안 끝난 항목이 있는데 예약이 없으면 1분 뒤로 예약(새 항목을 추가해 배포했을 때 사람이 누르지 않아도 시작)
 function ensureBackfill_() {
   const d = JSON.parse(PropertiesService.getScriptProperties().getProperty('BACKFILL_DONE') || '{}');
-  if (d.aud2 && d.vid2 && d.ig && d.cm2 && d.chOld && d.igHist && d.ytr && d.vidAud2 && d.igFt && d.aud3 && d.rep2 && d.igMore && d.igPm2 && d.igCm2 && d.vidOld) return;
+  if (d.aud2 && d.vid2 && d.ig && d.cm2 && d.chOld && d.igHist && d.ytr && d.vidAud2 && d.igFt && d.aud3 && d.rep2 && d.igMore && d.igPm2 && d.igCm2 && d.vidOld && d.metaBrk) return;
   if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backfillExtras')) return;
   const at = backfillNext_();
   if (at) ScriptApp.newTrigger('backfillExtras').timeBased().at(at).create(); else ScriptApp.newTrigger('backfillExtras').timeBased().after(60 * 1000).create();
