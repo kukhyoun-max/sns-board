@@ -2792,8 +2792,9 @@
     };
     const fv = (m, v) => v == null || !isFinite(v) ? '–' : m === 'ctr' || m === 'vr' || m === 'arr' ? (v * 100).toFixed(m === 'ctr' ? 2 : 1) + '%' : m === 'freq' ? v.toFixed(2) + '회' : (v < 100 ? (Math.round(v * 10) / 10).toLocaleString('ko-KR') : fmt(Math.round(v))) + '원';
     const MN = { cpm: '1천 회 노출당', cpc: '클릭당 비용', ctr: '클릭률', vr: '조회율', cpv: '조회당 비용', arr: '도착률', cpl: '도착당 비용' };
-    const ICO = { up: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>', chk: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', down: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M9 12h6"/>', need: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 9v6M9 12h6"/>' };
-    const CHIP = { up: '답 나옴', chk: '확인 필요', down: '고칠 것', wait: '판단 보류', need: '수집 전' };
+    const ICO = { up: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>', chk: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', down: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M9 12h6"/>', ref: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/>', need: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 9v6M9 12h6"/>' };
+    // 칩 이름(2026-12-06 담당자 「답 나옴이 뭐냐」 → 「바꿔」): 좋은 결론 = 좋음, 좋고 나쁨이 아닌 결과(연령별 싼 곳) = 참고(회색)
+    const CHIP = { up: '좋음', ref: '참고', chk: '확인 필요', down: '고칠 것', wait: '판단 보류', need: '수집 전' };
     const pctOf = (v, t) => v / t >= 2 ? (v / t).toFixed(1) + '배' : Math.round(v / t * 100) + '%';
     // ── 연령·게재 위치 정리
     const AGE = { AGE_RANGE_18_24: '18~24', AGE_RANGE_25_34: '25~34', AGE_RANGE_35_44: '35~44', AGE_RANGE_45_54: '45~54', AGE_RANGE_55_64: '55~64', AGE_RANGE_65_UP: '65+', AGE_RANGE_UNDETERMINED: '모름' };
@@ -2841,7 +2842,7 @@
       if (ag.rows.length >= 2 && ag.res === 'clk' && jc2 && jc2[1] === 'lv-chk') Q.push(['wait', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', '클릭이 의심돼 보류', '클릭 기준이라 실수 클릭이 섞임', '게재 위치 정리 뒤 다시 보기']);
       else if (ag.rows.length >= 2) {
         const ok = ag.rows.filter(r => r[4] >= 20 && r[3] > 0).map(r => [r[0], r[3] / r[4]]).sort((a, b) => a[1] - b[1]);
-        if (ok.length >= 2) Q.push(['up', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', ok[0][0] + '세가 가장 쌈', RESN[ag.res] + '당 ' + ok.slice(0, 3).concat(ok.slice(3).filter(r => r[0] === '18~24')).map(r => r[0] + ' ' + fv('cpc', r[1])).join(' · '), '목표 연령 단가와 함께 판단']);
+        if (ok.length >= 2) Q.push(['ref', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', ok[0][0] + '세가 가장 쌈', RESN[ag.res] + '당 ' + ok.slice(0, 3).concat(ok.slice(3).filter(r => r[0] === '18~24')).map(r => r[0] + ' ' + fv('cpc', r[1])).join(' · '), '목표 연령 단가와 함께 판단']);
         else Q.push(['wait', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', '연령마다 ' + RESN[ag.res] + '가 아직 적어요', RESN[ag.res] + ' 20건 넘는 연령이 2곳 미만', '며칠 더 보고 판단']);
       }
     });
