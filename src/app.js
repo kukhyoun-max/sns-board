@@ -2806,7 +2806,7 @@
     const MP = { facebook: '페이스북', instagram: '인스타', audience_network: '오디언스 네트워크', messenger: '메신저', threads: '스레드' };
     const MPOS = { feed: '피드', instagram_reels: '릴스', facebook_reels: '릴스', story: '스토리', instagram_stories: '스토리', facebook_stories: '스토리', instagram_explore: '탐색', instagram_explore_grid_home: '탐색', marketplace: '마켓', video_feeds: '동영상 피드', search: '검색', an_classic: '앱', rewarded_video: '보상형 영상', instream_video: '인스트림', profile_feed: '프로필' };
     const placeRows = x => x.place.map(r => { const p = String(r[0]).split('::'), app = x.pf === '구글' ? /APP/.test(p[0]) : p[0] === 'audience_network';
-      const name = x.pf === '구글' ? (PT[p[0]] ? PT[p[0]] + ' · ' : '') + (p.slice(1).join('::') || '이름 없음') : (MP[p[0]] || p[0]) + ' ' + (MPOS[p[1]] || p[1] || '');
+      const name = x.pf === '구글' ? (PT[p[0]] ? PT[p[0]] + ' · ' : '') + (p.slice(1).join('::').replace(/^Mobile App:\s*/, '').replace(/\s*\((Google Play|iTunes App Store)\).*$/, '') || '이름 없음') : (MP[p[0]] || p[0]) + ' ' + (MPOS[p[1]] || p[1] || '');
       return x.pf === '구글' ? { name, imp: r[1], clk: r[2], cost: r[3], app } : { name, imp: r[2], clk: r[3], cost: r[1], app }; }).filter(r => r.clk > 0 || r.imp > 0);
     // ── ① 테스트 결론
     const Q = [];
@@ -2828,10 +2828,12 @@
       if (x.pf === '메타' && x.now.cpl != null) { const j = judge(x, 'cpl');
         Q.push([!j || j[1] === 'mu' ? 'wait' : j[1] === 'up' ? 'up' : 'down', pfI(x) + esc(x.col) + ' 사이트 도착 단가는', !j ? '직전 기록 없음' : j[0] === '비슷' ? '직전과 비슷' : j[0] === '표본 적음' ? '도착이 아직 적어요' : '직전보다 ' + j[0],
           '도착 ' + fmt(x.s.lpv) + '명 · 도착당 ' + fv('cpl', x.now.cpl) + (x.now.arr != null ? ' · 도착률 ' + fv('arr', x.now.arr) : ''), j && j[1] === 'down' ? '타깃·소재 점검' : '지금 설정 유지']); }
-      const ag = ageRows(x);
-      if (ag.rows.length >= 2) {
+      const ag = ageRows(x), jc2 = judge(x, 'ctr');
+      // 클릭률이 직전의 3배 넘는 광고는 클릭이 실수일 수 있어 클릭 기준 연령 판단을 하지 않음
+      if (ag.rows.length >= 2 && ag.res === 'clk' && jc2 && jc2[1] === 'lv-chk') Q.push(['wait', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', '클릭이 의심돼 보류', '클릭 기준이라 실수 클릭이 섞임', '게재 위치 정리 뒤 다시 보기']);
+      else if (ag.rows.length >= 2) {
         const ok = ag.rows.filter(r => r[4] >= 20 && r[3] > 0).map(r => [r[0], r[3] / r[4]]).sort((a, b) => a[1] - b[1]);
-        if (ok.length >= 2) Q.push(['up', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', ok[0][0] + '세가 가장 쌈', RESN[ag.res] + '당 ' + ok.slice(0, 3).map(r => r[0] + ' ' + fv('cpc', r[1])).join(' · '), '연령 입찰 조정 검토']);
+        if (ok.length >= 2) Q.push(['up', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', ok[0][0] + '세가 가장 쌈', RESN[ag.res] + '당 ' + ok.slice(0, 3).concat(ok.slice(3).filter(r => r[0] === '18~24')).map(r => r[0] + ' ' + fv('cpc', r[1])).join(' · '), '목표 연령 단가와 함께 판단']);
         else Q.push(['wait', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', '연령마다 ' + RESN[ag.res] + '가 아직 적어요', RESN[ag.res] + ' 20건 넘는 연령이 2곳 미만', '며칠 더 보고 판단']);
       }
     });
@@ -2867,7 +2869,7 @@
     const vidBlk = L.filter(x => x.vids.length >= 2).map(x => {
       const ttl = {}; x.vids.forEach(r => { ttl[r[2]] = (ttl[r[2]] || 0) + 1; });
       const R = x.vids.map(r => { const it = D.items.find(i => i.c === '유튜브' && (i.u || '').indexOf(r[1]) >= 0);
-        return { id: r[1], name: ttl[r[2]] > 1 && it ? md2(it.d) + ' 올린 영상' : (r[2] || r[1]), imp: r[3], vw: r[4], cost: r[5], cpv: r[4] ? r[5] / r[4] : null }; }).filter(r => r.cpv != null).sort((a, b) => a.cpv - b.cpv);
+        return { id: r[1], name: ttl[r[2]] > 1 && it ? (it.l > 0 ? Math.round(it.l) + '초 · ' : '') + md2(it.d) + ' 올림' : (r[2] || r[1]), imp: r[3], vw: r[4], cost: r[5], cpv: r[4] ? r[5] / r[4] : null }; }).filter(r => r.cpv != null).sort((a, b) => a.cpv - b.cpv);
       const ref = x.cpvT || (x.B && x.B.cpv) || null, top = Math.max(ref || 0, ...R.map(r => r.cpv)) * 1.1;
       return '<div class="lv-hb"><span class="lv-hs">' + pfI(x) + esc(x.col) + '</span>' + R.map(r => '<div class="lv-h"><div class="lv-hl"><span>' + esc(r.name) + ' <a href="https://www.youtube.com/watch?v=' + esc(r.id) + '" target="_blank" rel="noopener">영상 보기</a></span><b>' + fv('cpv', r.cpv) + '</b></div>' +
         '<span class="lv-tr lv-tl"><i class="mu" style="width:' + (r.cpv / top * 100) + '%"></i>' + (ref ? '<u style="left:' + (ref / top * 100) + '%"></u>' : '') + '</span><span class="lv-hn">노출 ' + fmt(r.imp) + ' · 조회 ' + fmt(r.vw) + ' · 조회율 ' + (r.imp ? (r.vw / r.imp * 100).toFixed(1) + '%' : '–') + '</span></div>').join('') +
@@ -2881,7 +2883,7 @@
     }).join('');
     const ages = ageBlk ? '<div class="lv-b"><h3 class="lv-t">연령별</h3>' + ageBlk + '<p class="note">파랑 = 가장 쌈 · 20건 미만은 적음</p></div>' : '';
     // ⑥ 클릭 많은 게재 위치 5곳(클릭 몫 막대)
-    const plBlk = L.filter(x => x.place.length).map(x => { const P = placeRows(x).sort((a, b) => b.clk - a.clk || b.imp - a.imp), tc = sum(P.map(r => r.clk)); if (!tc) return '';
+    const plBlk = L.filter(x => x.place.length).map(x => { const P = placeRows(x).sort((a, b) => b.clk - a.clk || b.imp - a.imp), tc = sum(P.map(r => r.clk)); if (tc < 100) return ''; // 클릭 100건 미만은 몫이 흔들려 안 보임
       const ac = sum(P.filter(r => r.app).map(r => r.clk));
       return '<div class="lv-hb"><span class="lv-hs">' + pfI(x) + esc(x.col) + ' · 앱 클릭 ' + pct0(ac / tc) + '</span>' + P.slice(0, 5).map(r => '<div class="lv-vr lv-pr" title="' + esc(r.name) + ' · 노출 ' + fmt(r.imp) + ' · 클릭 ' + fmt(r.clk) + ' · 쓴 돈 ' + fmt(Math.round(r.cost)) + '원"><span class="lv-vl">' + esc(r.name) + '</span><span class="lv-tr lv-tl"><i class="' + (r.app ? 'down' : 'mu') + '" style="width:' + (r.clk / tc * 100) + '%"></i></span><b>' + pct0(r.clk / tc) + '</b></div>').join('') + '</div>';
     }).join('');
@@ -2919,8 +2921,23 @@
       R2.map(r => r[0] === 'g' ? '<tr class="lv-g"><th colspan="' + (L.length + 1) + '">' + r[1] + '</th></tr>' : '<tr><th>' + r[0] + '</th>' + r[1].join('') + '</tr>').join('') + '</tbody></table></div>' +
       '<p class="note">비교 = 직전 광고' + (M.length ? ' · 메타 1달러 = ' + fmt((A && A.fx) || KRW_PER_USD) + '원' : '') + '</p></div>';
     LIVE_CH = null;
-    const sub = '광고 ' + L.length + '개' + (sum(L.map(x => x.s.cost)) ? ' · 어제까지 ' + wonL(sum(L.map(x => x.s.cost))) : '');
-    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + sub + '</p></div></div><div class="lv-grid">' + conc + vs + spend + vids + ages + places + tbl + '</div></section><div class="gap"></div>';
+    // ⓪ 맨 위 요약(2026-12-06 담당자 「이것도 시각화해」): 쓴 돈을 광고별로 쌓은 막대 + 끝날 때까지 남은 예상 몫 + 기간 칸
+    const spent = sum(L.map(x => x.s.cost));
+    const fcOf = x => x.to && x.to <= yd ? x.s.cost : x.bud && x.to ? x.s.cost + x.bud * Math.max(daysBetween(yd, x.to), 0) : x.s.cost;
+    const hasFc = L.some(x => x.bud && x.to && x.to > yd), fc = sum(L.map(fcOf)), scale = Math.max(fc, spent, 1);
+    const SH = [1, .72, .5, .36, .26], wonM = v => v < 1e5 ? (Math.round(v / 1e3) / 10) + '만원' : wonL(v);
+    const segs = L.filter(x => x.s.cost > 0).map((x, i) => '<i style="width:' + (x.s.cost / scale * 100) + '%;opacity:' + SH[Math.min(i, SH.length - 1)] + '" title="' + x.pf + ' ' + esc(x.col) + ' ' + fmt(Math.round(x.s.cost)) + '원"></i>').join('') +
+      (hasFc && fc > spent ? '<i class="rest" style="width:' + ((fc - spent) / scale * 100) + '%" title="끝날 때까지 더 쓸 예상 ' + wonL(fc - spent) + '"></i>' : '');
+    const legend = L.filter(x => x.s.cost > 0).map((x, i) => '<span><i style="opacity:' + SH[Math.min(i, SH.length - 1)] + '"></i>' + pfI(x) + esc(x.col) + ' <b>' + wonM(x.s.cost) + '</b>' + (x.to && x.to < td ? ' <em>끝남</em>' : '') + '</span>').join('') +
+      (hasFc && fc > spent ? '<span><i class="rest"></i>더 쓸 예상 <b>' + wonM(fc - spent) + '</b></span>' : '');
+    const tF = L.map(x => x.from).sort()[0], tT = L.map(x => x.to).filter(Boolean).sort().pop() || '';
+    let dayRow = '';
+    if (tT && tF) { const n = daysBetween(tF, tT) + 1, k = Math.min(daysBetween(tF, td) + 1, n);
+      if (n <= 45) { let cells = ''; for (let i = 0; i < n; i++) { const d = addDays(tF, i); cells += '<i class="' + (d <= yd ? 'on' : d === td ? 'now' : '') + '" title="' + wd(d) + '"></i>'; }
+        dayRow = '<div class="lv-days"><span>' + k + '/' + n + '일째</span><span class="lv-dc">' + cells + '</span><span>' + wd(tT) + ' 끝</span></div>'; } }
+    const head = spent ? '<div class="lv-sum"><div class="lv-sn"><div><b>' + wonL(spent) + '</b><span>어제까지 쓴 돈</span></div>' + (hasFc ? '<div class="r"><b>약 ' + wonL(fc) + '</b><span>끝날 때 예상</span></div>' : '') + '</div>' +
+      '<div class="lv-sb" role="img" aria-label="광고별 쓴 돈">' + segs + '</div><div class="lv-lg">' + legend + '</div>' + dayRow + '</div>' : '';
+    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>광고 ' + L.length + '개</p></div></div>' + head + '<div class="lv-grid">' + conc + vs + spend + vids + ages + places + tbl + '</div></section><div class="gap"></div>';
   }
   let LIVE_CH = null;
   function drawLive() {

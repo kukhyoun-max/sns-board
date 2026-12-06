@@ -1514,3 +1514,11 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 /* 매체 로고(2026-12-06 「구글·메타 텍스트 말고 회사 로고」) — 글자 대신 16px 로고, 이름은 마우스 올림·읽어 주기로 */
 .lv-pf { display: inline-flex; width: 16px; height: 16px; margin-right: 5px; vertical-align: -2px; flex: none; } .lv-pf svg { width: 100%; height: 100%; display: block; }
 .lvt thead .lv-pf { width: 17px; height: 17px; }
+/* 지금 집행 중 맨 위 요약(2026-12-06 「이것도 시각화해」): 쓴 돈 쌓은 막대 · 남은 예상 몫 · 기간 칸 */
+.lv-sum { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 4px 0 32px; }
+.lv-sn { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; } .lv-sn > div { display: flex; flex-direction: column; gap: 2px; } .lv-sn .r { text-align: right; }
+.lv-sn b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } .lv-sn .r b { font-size: 17px; font-weight: 700; color: var(--sub); } .lv-sn span { font-size: 14px; color: var(--muted); }
+.lv-sb { display: flex; gap: 2px; height: 28px; } .lv-sb i { display: block; height: 100%; background: var(--fg); min-width: 4px; } .lv-sb i:first-child { border-radius: 4px 0 0 4px; } .lv-sb i:last-child { border-radius: 0 4px 4px 0; }
+.lv-sb i.rest, .lv-lg i.rest { background: repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 8px); border: 1px dashed var(--muted); box-sizing: border-box; opacity: 1; }
+.lv-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--sub); } .lv-lg > span { display: inline-flex; align-items: center; gap: 4px; } .lv-lg > span > i { width: 12px; height: 12px; border-radius: 3px; background: var(--fg); margin-right: 2px; } .lv-lg b { color: var(--fg); } .lv-lg em { font-style: normal; color: var(--muted); }
+.lv-days { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); } .lv-days > span:first-child { color: var(--fg); font-weight: 700; } .lv-dc { display: flex; gap: 3px; flex: 1; } .lv-dc i { flex: 1; height: 10px; border-radius: 2px; background: var(--line); } .lv-dc i.on { background: var(--muted); } .lv-dc i.now { background: var(--fg); }
