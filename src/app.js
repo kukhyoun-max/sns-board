@@ -119,6 +119,12 @@
   const chName = ch => CH_BADGE[ch] || ch;
   // 글자용 채널색(2026-10-24 점검 2번): 회색 카드 위 4.5:1. 선·막대·배지는 chColor 그대로
   const CH_INK = { '인스타그램': '--cht-ig', 'hong._.video': '--cht-hong' };
+  // 채널 로고(2026-12-06 담당자 「다른 탭에도 로고 쓰면」 → 시안 C안 「c」): 목록·카드의 「인스타」「유튜브」 글자 대신 로고, hong은 인스타 로고 + 「hong」.
+  // 위 채널 탭(휴대폰 폭에서 넘침)·차트 범례·타 대학 이름은 글자 그대로. 세로 가운데는 CSS .lgo(로고 가운데 = 글자 가운데)
+  const LOGO = { '인스타그램': '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg)"/><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="3.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1" fill="#fff"/></svg>',
+    '유튜브': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14.5" rx="4.2" fill="#FF0000"/><path d="M10 9.2v6.1l5.3-3.05z" fill="#fff"/></svg>' };
+  LOGO['hong._.video'] = LOGO['인스타그램'];
+  const lg = ch => LOGO[ch] ? '<span class="lgo" role="img" aria-label="' + esc(chName(ch)) + '" title="' + esc(chName(ch)) + '">' + LOGO[ch] + '</span>' : '';
   const chInk = ch => CH_INK[ch] ? css(CH_INK[ch]) : isBench(ch) ? css('--sub') : chColor(ch);
   // 칸 색 위 글자: 흰 글자와 본문색 중 대비가 큰 쪽(바탕 = 칸 색을 페이지 바탕에 겹친 색)
   const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); if (!m) return [255, 255, 255]; const n = parseInt(m[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -176,7 +182,9 @@
     const lines = String(s || '').split(/[⠀ㅤᅟ]|\n+|\s{3,}| - - /).map(x => x.replace(/[|｜【】\[\]#]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean);
     return lines[0] || '(캡션 없음)';
   }
-  function badge(ch) { return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(chName(ch)) + '</span>'; }
+  function badge(ch) {
+    if (LOGO[ch]) return '<span class="chl">' + lg(ch) + (ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
+    return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(chName(ch)) + '</span>'; }
   // 콘텐츠 표기: [채널] 유형 · 제목
   const TYPE_SHORT = { '릴스/영상': '릴스', '1분 이하': '쇼츠', '1~3분': '1~3분', '3~10분': '3~10분', '10분 초과': '10분 초과', '캐러셀': '캐러셀', '이미지': '이미지', '릴스': '릴스', '스토리': '스토리' };
   const typeShort = t => TYPE_SHORT[t] || t || '';
@@ -933,7 +941,7 @@
     return '<div class="kpi-row n' + t.length + '">' + t.join('') + '</div>';
   }
   // 지금 볼 것: 갱신할 때마다 다시 계산하는 주의 목록(최대 4줄). 게시물 줄은 누르면 상세
-  const chTxt = c => '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>';
+  const chTxt = c => LOGO[c] ? '<span class="chl">' + lg(c) + (c === 'hong._.video' ? '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>' : '') + '</span>' : '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>';
   function attnHtml(chs, w) {
     const A = [], n = D.dates.length - 1, mi = D.dates.indexOf(w.mon), j = mi >= 0 && mi < n ? mi : n - 1;
     window.__attn = [];
@@ -2854,17 +2862,20 @@
     // ── ③ 날짜별 쓴 돈(작은 막대 여러 개, 같은 눈금)
     const from = L.map(x => x.from).sort()[0], days = []; for (let d = from < addDays(yd, -6) ? addDays(yd, -6) : from; d <= yd; d = addDays(d, 1)) days.push(d);
     const mx = Math.max(1, ...L.flatMap(x => days.map(d => x.dy[d] ? x.dy[d][0] : 0)), ...L.map(x => x.bud || 0)) * 1.12;
-    const spark = x => { const slot = 42, W = slot * days.length, H = 150, top = 22, bot = H - 26, y = v => bot - (bot - top) * v / mx, T = [];
-      let s = '<svg class="lv-sp" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(x.col) + ' 날짜별 쓴 돈"><line x1="0" x2="' + W + '" y1="' + bot + '" y2="' + bot + '" class="ax"/>';
+    // 한 줄로(2026-12-06 담당자 「한줄로」): 광고 수만큼 칸을 나눠 한 줄에 둠. 칸 폭은 화면 폭으로 정하고, 좁으면 값은 가장 큰 날·주황 날만, 날짜는 건너뛰며
+    const vw = ($('view') && $('view').clientWidth) || 400, wide = window.matchMedia && matchMedia('(min-width: 960px)').matches;
+    const colW = Math.max(80, ((wide ? (Math.min(vw, 1240) - 48) / 2 : vw) - 32 - 12 * (L.length - 1)) / L.length);
+    const spark = x => { const slot = colW / days.length, dense = slot < 30, vDense = slot < 36, bw = Math.min(24, slot * 0.62), step = Math.ceil(36 / slot), W = slot * days.length, H = 150, top = 22, bot = H - 26, y = v => bot - (bot - top) * v / mx, T = [];
+      let s = '<svg class="lv-sp" width="' + Math.round(W) + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(x.col) + ' 날짜별 쓴 돈"><line x1="0" x2="' + W + '" y1="' + bot + '" y2="' + bot + '" class="ax"/>';
       days.forEach((d, i) => { const cx = slot * i + slot / 2, r = x.dy[d], v = r ? r[0] : 0;
         if (v > 0) { const hi = x.bud && v > x.bud * 1.5, h = Math.max(bot - y(v), 2);
-          s += '<rect x="' + (cx - 12) + '" y="' + (bot - h) + '" width="24" height="' + h + '" rx="3" class="' + (hi ? 'hi' : 'b') + '"><title>' + wd(d) + ' · 쓴 돈 ' + fmt(v) + '원' + (r && r[1] ? ' · 클릭 ' + fmt(r[2]) + ' · 클릭률 ' + (r[2] / r[1] * 100).toFixed(2) + '%' : '') + '</title></rect>';
-          T.push('<text x="' + cx + '" y="' + (bot - h - 6) + '" class="v">' + (v >= 1e4 ? (v / 1e4).toFixed(1) + '만' : fmt(v)) + '</text>'); }
+          s += '<rect x="' + (cx - bw / 2) + '" y="' + (bot - h) + '" width="' + bw + '" height="' + h + '" rx="3" class="' + (hi ? 'hi' : 'b') + '"><title>' + wd(d) + ' · 쓴 돈 ' + fmt(v) + '원' + (r && r[1] ? ' · 클릭 ' + fmt(r[2]) + ' · 클릭률 ' + (r[2] / r[1] * 100).toFixed(2) + '%' : '') + '</title></rect>';
+          if (!vDense || hi || v === Math.max(...days.map(dd => x.dy[dd] ? x.dy[dd][0] : 0))) T.push('<text x="' + Math.min(Math.max(cx, 19), W - 19) + '" y="' + (bot - h - 6) + '" class="v">' + (v >= 1e4 ? (v / 1e4).toFixed(1) + '만' : fmt(v)) + '</text>'); }
         else s += '<text x="' + cx + '" y="' + (bot - 6) + '" class="z">–</text>';
-        s += '<text x="' + cx + '" y="' + (H - 6) + '" class="d">' + md2(d) + '</text>'; });
+        if (!dense || (days.length - 1 - i) % step === 0) s += '<text x="' + cx + '" y="' + (H - 6) + '" class="d">' + md2(d) + '</text>'; });
       if (x.bud) s += '<line x1="0" x2="' + W + '" y1="' + y(x.bud) + '" y2="' + y(x.bud) + '" class="bud"/>';
       return '<div class="lv-spc"><span>' + pfI(x) + esc(x.col) + '</span>' + s + T.join('') + '</svg></div>'; };
-    const spend = days.length ? '<div class="lv-b"><h3 class="lv-t">날짜별 쓴 돈</h3><div class="lv-sps">' + L.map(spark).join('') + '</div><p class="note">점선 = 하루 예산 · 주황 = 예산의 1.5배 넘음</p></div>' : '';
+    const spend = days.length ? '<div class="lv-b"><h3 class="lv-t">날짜별 쓴 돈</h3><div class="lv-sps" style="grid-template-columns:repeat(' + L.length + ',minmax(0,1fr))">' + L.map(spark).join('') + '</div><p class="note">점선 = 하루 예산 · 주황 = 예산의 1.5배 넘음</p></div>' : '';
     // ④ 소재별 조회당 비용(영상 2개 이상인 동영상 광고) — 점선 = 입찰 목표, 없으면 직전
     const vidBlk = L.filter(x => x.vids.length >= 2).map(x => {
       const ttl = {}; x.vids.forEach(r => { ttl[r[2]] = (ttl[r[2]] || 0) + 1; });
@@ -3770,7 +3781,10 @@
   const medOf = a => { const s = a.filter(v => v != null && !isNaN(v)).sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
   const segBtns = (id, opts, cur) => '<div class="seg" id="' + id + '">' + opts.map(o => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>').join('') + '</div>';
   // 가로 비율 막대 목록: [이름, 값, 몫(0~1), 오른쪽 작은 글자]
-  const pbars = rows => '<div class="pbl">' + rows.map(r => '<div class="pb"><div class="pb-h"><span>' + esc(r[0]) + '</span><span><b class="num">' + pct0(r[2]) + '</b>' + (r[3] ? '<small>' + r[3] + '</small>' : '') + '</span></div><div class="pb-t"><i style="width:' + Math.max(1.5, Math.min(100, r[2] * 100)).toFixed(1) + '%"></i></div></div>').join('') + '</div>';
+  // 블로그 로고(2026-12-06 C안): 들어오는 길 이름이 이 셋이면 로고를 붙임
+  const BLOGO = { 'Google': '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0124 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 01-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>', '네이버 검색': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.5" fill="#03C75A"/><path d="M13.9 6.5v5.6L10 6.5H6.5v11h3.6v-5.6l3.9 5.6h3.5v-11z" fill="#fff"/></svg>', '네이버 블로그·그 밖 네이버': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3h13A3.5 3.5 0 0122 6.5v8a3.5 3.5 0 01-3.5 3.5h-4.3L12 21l-2.2-3H5.5A3.5 3.5 0 012 14.5v-8A3.5 3.5 0 015.5 3z" fill="#03C75A"/><path d="M7.3 6.8h1.6v2.4a2.6 2.6 0 011.6-.5c1.6 0 2.7 1.2 2.7 2.9s-1.1 2.9-2.8 2.9c-.8 0-1.4-.3-1.6-.6v.5H7.3zm3 3.4c-.8 0-1.4.6-1.4 1.4s.6 1.4 1.4 1.4 1.3-.6 1.3-1.4-.5-1.4-1.3-1.4zM14 6.8h1.6v7.4H14z" fill="#fff"/></svg>' }; BLOGO.nb = BLOGO['네이버 블로그·그 밖 네이버'];
+  const blg = (name, svg, cls) => '<span class="lgo' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + esc(name) + '" title="' + esc(name) + '">' + svg + '</span>';
+  const pbars = rows => '<div class="pbl">' + rows.map(r => '<div class="pb"><div class="pb-h"><span>' + (r[4] || '') + esc(r[0]) + '</span><span><b class="num">' + pct0(r[2]) + '</b>' + (r[3] ? '<small>' + r[3] + '</small>' : '') + '</span></div><div class="pb-t"><i style="width:' + Math.max(1.5, Math.min(100, r[2] * 100)).toFixed(1) + '%"></i></div></div>').join('') + '</div>';
   const shareRows = (pairs, top) => { const tot = sum(pairs.map(p => p[1])); if (!tot) return []; const s = pairs.slice().sort((a, b) => b[1] - a[1]); const head = s.slice(0, top || 6), rest = sum(s.slice(top || 6).map(p => p[1])); if (rest > 0) head.push(['그 밖', rest]); return head.map(p => [p[0], p[1], p[1] / tot, fmtK(p[1])]); };
   // 100% 막대 한 줄: 이름 · 상위 4개 + 그 밖. 한 항목이 95% 이상이면 막대 없이 한 줄(예: 국가 KR 100%)
   const AUD_KO = { MOBILE: '휴대폰', DESKTOP: 'PC', TABLET: '태블릿', TV: 'TV', GAME_CONSOLE: '게임기', UNKNOWN_PLATFORM: '기타', KR: '한국', US: '미국', JP: '일본', SUBSCRIBED: '구독자', UNSUBSCRIBED: '비구독자', male: '남', female: '여', MALE: '남', FEMALE: '여' };
@@ -5445,7 +5459,7 @@
       const cards = hmCards([
         hmCard('최근 28일 조회', fmtM(B.v28), cmpTxt(B.v28, B.v28p, '직전 28일'), up(B.v28, B.v28p), '', spark(B.day.slice(-28).map(r => r[1]), '최근 28일 하루 조회')),
         hmCard('최근 7일 조회', fmtM(B.v7), cmpTxt(B.v7, B.v7p, '직전 7일'), up(B.v7, B.v7p), '', spark(B.day.slice(-7).map(r => r[1]), '최근 7일 하루 조회')),
-        hmCard('네이버 검색 유입', pct0(n28 ? nv / n28 : null), prevM ? '지난달 ' + pct0(lastM[1] / lastM[3]) + ' · 전달 ' + pct0(prevM[1] / prevM[3]) : '', '', '최근 28일 조회 중 네이버 검색으로 들어온 몫'),
+        hmCard(blg('네이버', BLOGO['네이버 검색']) + '검색 유입', pct0(n28 ? nv / n28 : null), prevM ? '지난달 ' + pct0(lastM[1] / lastM[3]) + ' · 전달 ' + pct0(prevM[1] / prevM[3]) : '', '', '최근 28일 조회 중 네이버 검색으로 들어온 몫'),
       ]);
       $('st1').textContent = md2(B.end) + ' 기준'; $('st1').title = '네이버 블로그 통계 ' + mdLabel(B.end) + '까지'; $('st2').textContent = '매일 8시 45분 수집'; $('st2').title = '';
       const rk = p => { const m = /(\d+)/.exec(p.rk || ''); return m ? +m[1] : null; };
@@ -5454,11 +5468,11 @@
         const m = (p.own ? '' : '<b class="hm-who">홍보단 글</b> · ') + wdDay(p.d) + (p.kw ? ' · 「' + esc(p.kw) + '」 ' + (r ? '<b class="num ' + (r <= 3 ? 'up' : r <= 10 ? '' : 'down') + '">' + r + '위</b>' : '순위 확인 전') : '');
         return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', t: esc(p.t), v: '조회 ' + fmt(p.v), m, r: p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7), tip: '게시 ' + when + ' · 최근 7일 조회 ' + fmt(p.v7) + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
       }).join('');
-      const src = pbars(B.src28.map(r => [r[0], r[1], n28 ? r[1] / n28 : 0, '조회 ' + fmt(r[1])]));
+      const src = pbars(B.src28.map(r => [r[0], r[1], n28 ? r[1] / n28 : 0, '조회 ' + fmt(r[1]), BLOGO[r[0]] ? blg(r[0], BLOGO[r[0]]) : '']));
       const kws = pbars(B.kwTop.map(r => [r[0], r[1], B.kwTop[0][1] ? r[1] / B.kwTop[0][1] : 0, '조회 ' + fmt(r[1])])).replace(/<b class="num">[^<]*<\/b>/g, '');
       const old = B.old.map(o => hmRow({ tag: 'a', attr: 'href="' + esc(o.u) + '" target="_blank" rel="noopener"', t: esc(o.t), v: '조회 ' + fmt(o.v), m: dot(o.w) + ' 글', r: '최근 28일' })).join('');
       $('view').innerHTML = '<section class="sec hm">' +
-        hmSec2('공식 블로그', mdLabel(B.end) + '까지', cards) +
+        hmSec2(blg('네이버 블로그', BLOGO.nb, 'lgo-h') + '공식 블로그', mdLabel(B.end) + '까지', cards) +
         hmSec2('새 글', '조회 큰 순', '<div class="hm-list">' + posts + '</div><p class="note">조회는 올린 뒤 누적 · 「목표 검색어로」는 그 검색어가 든 검색으로 블로그에 들어온 조회 · 순위는 월요일 확인</p>') +
         hmSec2('들어오는 길', '최근 28일', src) +
         hmSec2('월별 조회', B.mon.length + '달', '<div class="chart"><canvas id="blogMon"></canvas></div>') +

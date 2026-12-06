@@ -1522,3 +1522,13 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .lv-sb i.rest, .lv-lg i.rest { background: repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 8px); border: 1px dashed var(--muted); box-sizing: border-box; opacity: 1; }
 .lv-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--sub); } .lv-lg > span { display: inline-flex; align-items: center; gap: 4px; } .lv-lg > span > i { width: 12px; height: 12px; border-radius: 3px; background: var(--fg); margin-right: 2px; } .lv-lg b { color: var(--fg); } .lv-lg em { font-style: normal; color: var(--muted); }
 .lv-days { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); } .lv-days > span:first-child { color: var(--fg); font-weight: 700; } .lv-dc { display: flex; gap: 3px; flex: 1; } .lv-dc i { flex: 1; height: 10px; border-radius: 2px; background: var(--line); } .lv-dc i.on { background: var(--muted); } .lv-dc i.now { background: var(--fg); }
+/* 채널·블로그 로고(2026-12-06 시안 C안 「c」) + 세로 가운데(「로고랑 줄 그어서 중앙 맞춰」): 로고 가운데 = 글자 가운데(기준선 + 0.425em, 화면에서 재서 0~0.3px). 크기 절반만큼 내림 */
+.lgo { display: inline-block; width: 16px; height: 16px; flex: none; vertical-align: calc(0.425em - 8px); } .lgo svg { width: 100%; height: 100%; display: block; }
+.lgo-h { width: 20px; height: 20px; margin-right: 6px; vertical-align: calc(0.425em - 10px); }
+.chl { display: inline; font-weight: 700; } .chl .lgo { margin-right: 4px; } .chl .lgo:last-child { margin-right: 0; } .chl-t { font-size: inherit; }
+.hm-cl .lgo { width: 15px; height: 15px; margin-right: 4px; vertical-align: calc(0.425em - 7.5px); }
+.pb-h .lgo { margin-right: 6px; }
+.lv-pf { display: inline-block; vertical-align: calc(0.425em - 8px); } .lvt thead .lv-pf { vertical-align: calc(0.425em - 8.5px); }
+.lv-lg > span { display: inline-block; } .lv-lg > span > i { display: inline-block; vertical-align: calc(0.425em - 6px); }
+/* 날짜별 쓴 돈 한 줄(2026-12-06 「한줄로」): 광고 수만큼 칸, 그림은 칸 폭에 맞춤 */
+.lv-sps { display: grid; gap: 12px; } .lv-spc { min-width: 0; } .lv-spc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lv-sp { width: 100%; height: auto; }
