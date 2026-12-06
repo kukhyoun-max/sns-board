@@ -322,7 +322,10 @@
   function buildChrome() {
     // 왼쪽 위 제목: 홈(전체)으로 돌아가며 새로고침(최신 데이터 다시 받기)
     if ($('brandHome') && !$('brandHome').__w) { $('brandHome').__w = 1; $('brandHome').addEventListener('click', e => { e.preventDefault(); S.view = 'brief'; S.ch = '전체'; save(); location.reload(); }); }
-    $('tabs').innerHTML = TABS.map(t => '<button class="tt" role="tab" type="button" data-t="' + esc(t) + '">' + esc(t === 'hong._.video' ? 'hong' : t === '인스타그램' ? '인스타' : t) + '</button>').join('');
+    // 위 탭 로고(2026-12-07 시안 E안): 인스타·유튜브·블로그는 로고만(이름은 aria-label·title), hong은 인스타 로고 + 「hong」, 전체·타 대학은 글자. 로고 + 이름은 400px에서 넘쳐서 이름을 뺌
+    const tl = t => { const svg = t === '블로그' ? BLOGO.nb : LOGO[t]; return svg ? '<span class="lgo tlg" aria-hidden="true">' + svg + '</span>' : ''; };
+    $('tabs').innerHTML = TABS.map(t => { const nm = t === 'hong._.video' ? 'hong' : t === '인스타그램' ? '인스타' : t, lo = tl(t), only = lo && t !== 'hong._.video';
+      return '<button class="tt' + (lo ? ' t-lg' : '') + (only ? ' t-only' : '') + '" role="tab" type="button" data-t="' + esc(t) + '"' + (only ? ' aria-label="' + esc(nm) + '" title="' + esc(nm) + '"' : '') + '>' + lo + (only ? '' : esc(nm)) + '</button>'; }).join('');
     $('tabs').querySelectorAll('.tt').forEach(b => b.addEventListener('click', () => {
       S.ch = b.dataset.t; S.g = null; S.mx = null; S.person = null; S.rankShown = 10; S.tblShown = 30; CS.sel = null;
       if (E && S.ch !== '블로그') { E.chs = S.ch === '전체' ? OWN.slice() : S.ch === '타 대학' ? benchNames() : [S.ch]; E.types = []; xsave(); }
