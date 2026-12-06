@@ -1451,18 +1451,66 @@ img[src*="/oardefault.jpg"]:not(.ok), img[src*="/oar2.jpg"]:not(.ok), img.wt { v
    칸은 글자보다 작아지지 않게 하고, 좁은 화면에서는 안쪽 여백·간격을 줄인 뒤 남는 폭을 칸마다 똑같이 나눔(그래도 모자라면 옆으로 밀어 봄) */
 .tt { flex-shrink: 0; }
 @media (max-width: 480px) { .top { gap: 6px; } .tt { flex: 1 0 auto; padding: 0 6px; } }
-/* 2026-12-06 광고 탭 「지금 집행 중」 표(그래프·지표 버튼 대신): 광고 하나 = 한 열, 지표 하나 = 한 줄 */
-.lv-w { overflow-x: auto; max-width: 760px; }
-.lv-a { max-width: 760px; box-sizing: border-box; }
+/* 2026-12-06 광고 탭 「지금 집행 중」(시안 4 「나머지는 반영해」): 테스트 결론 · 직전 비교 막대 · 날짜별 쓴 돈 · 소재별 · 연령별 · 게재 위치 · 광고별 숫자 표.
+   휴대폰은 한 줄로, 넓은 화면은 두 칸(표는 전체 폭) */
+.lv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+@media (min-width: 960px) { .lv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 48px; align-items: start; } .lv-full { grid-column: 1 / -1; } }
+.lv-b { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lv-b > .note { margin: 0; }
+.lv-t { margin: 0; font-size: 17px; font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid var(--fg); }
+/* 테스트 결론 */
+.lv-q { display: flex; flex-direction: column; }
+.lv-qi { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lv-qi > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lv-i { flex: none; margin-top: 2px; color: var(--muted); } .lv-i.s-up { color: var(--up-tx); } .lv-i.s-down { color: var(--down); } .lv-i.s-chk { color: var(--fg); }
+.lv-qq { font-size: 14px; color: var(--muted); }
+.lv-qa { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.lv-qa b { font-size: var(--fs-md); line-height: 1.4; } .lv-qa b.s-up { color: var(--up-tx); } .lv-qa b.s-down { color: var(--down); } .lv-qa b { background: none; padding: 0; }
+.lv-qa em { font-style: normal; font-size: 14px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.lv-qe, .lv-qd { font-size: 14px; line-height: 1.6; }
+/* 가로 막대 공통: 이름 · 막대 · 값 */
+.lv-vs { display: flex; flex-direction: column; }
+.lv-vh, .lv-vr { display: grid; grid-template-columns: 96px minmax(0, 1fr) 92px; gap: 8px; align-items: center; }
+.lv-vh { font-size: 14px; color: var(--muted); padding-bottom: 2px; } .lv-vh > span:nth-child(2) { display: flex; justify-content: space-between; } .lv-vh i { font-style: normal; }
+.lv-vg { font-size: 14px; font-weight: 700; padding: 10px 0 2px; }
+.lv-vr { padding: 3px 0; }
+.lv-vl { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-vr > b { font-size: 14px; text-align: right; white-space: nowrap; } .lv-vr > b.up { color: var(--up-tx); } .lv-vr > b.down { color: var(--down); } .lv-vr > b.mu { color: var(--muted); }
+.lv-tr { position: relative; height: 24px; background: var(--soft, var(--tile)); border-radius: 4px; display: block; }
+.lv-tr i { position: absolute; top: 4px; bottom: 4px; left: 50%; border-radius: 0 4px 4px 0; background: var(--muted); opacity: .45; }
+.lv-tr i.neg { left: auto; right: 50%; border-radius: 4px 0 0 4px; }
+.lv-tr i.up { background: var(--up); opacity: 1; } .lv-tr i.down { background: var(--down-bar); opacity: 1; } .lv-tr i.chk { background: var(--fg); opacity: 1; }
+.lv-vs .lv-tr::after { content: ""; position: absolute; left: calc(50% - 1px); top: -3px; bottom: -3px; width: 2px; background: var(--fg); opacity: .35; }
+.lv-tr em { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 14px; font-weight: 700; color: var(--plane, #fff); }
+.lv-tl i { left: 0; }
+.lv-tr u { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--fg); }
+/* 소재·연령·게재 위치 묶음 */
+.lv-hb { display: flex; flex-direction: column; gap: 8px; }
+.lv-hb + .lv-hb { margin-top: 10px; }
+.lv-hs { font-size: 14px; font-weight: 700; }
+.lv-h { display: flex; flex-direction: column; gap: 4px; }
+.lv-hl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; } .lv-hl > span { font-weight: 700; min-width: 0; } .lv-hl a { font-weight: 400; } .lv-hl b { font-size: var(--fs-sm); }
+.lv-hn { font-size: 14px; color: var(--muted); }
+.lv-ar, .lv-pr { grid-template-columns: 64px minmax(0, 1fr) 72px; }
+.lv-pr { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 48px; }
+/* 날짜별 쓴 돈: 광고마다 작은 막대 */
+.lv-sps { display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.lv-spc { display: flex; flex-direction: column; gap: 6px; } .lv-spc > span { font-size: 14px; font-weight: 700; }
+.lv-sp { display: block; overflow: visible; }
+.lv-sp .ax { stroke: var(--fg); stroke-opacity: .35; } .lv-sp .bud { stroke: var(--fg); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.lv-sp rect.b { fill: var(--muted); fill-opacity: .55; } .lv-sp rect.hi { fill: var(--down-bar); }
+.lv-sp text { font-size: 14px; text-anchor: middle; fill: var(--muted); } .lv-sp text.v { fill: var(--fg); font-weight: 700; stroke: var(--plane, #fff); stroke-width: 4px; paint-order: stroke; }
+/* 광고별 숫자 표 */
+.lv-w { overflow-x: auto; }
 table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-md); }
 .lvt th, .lvt td { padding: 10px 0 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
-.lvt tr > :first-child { width: 72px; padding-left: 0; text-align: left; }
+.lvt tr > :first-child { width: 88px; padding-left: 0; text-align: left; }
 .lvt thead th { border-bottom: 1px solid var(--fg); font-weight: 700; padding-top: 0; padding-bottom: 8px; word-break: keep-all; }
-.lvt tbody th { font-weight: 500; color: var(--muted); }
-.lvt td b { font-weight: 700; }
+.lvt tbody th { font-weight: 500; color: var(--muted); word-break: keep-all; }
+.lvt tr.lv-g th { color: var(--fg); font-weight: 700; font-size: 14px; padding-top: 16px; padding-bottom: 4px; }
+.lvt td b { font-weight: 700; } .lvt td.mu { color: var(--muted); }
 .lvt .lv-s { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
 .lvt .lv-s.up { color: var(--up-tx); } .lvt .lv-s.down { color: var(--down); } .lvt .lv-s.lv-chk { color: var(--fg); font-weight: 700; }
-.lvt-d { font-size: var(--fs-sm); } .lvt-d tbody th { color: var(--fg); } .lvt-d thead th { font-size: 14px; font-weight: 500; color: var(--muted); } .lvt-d .lv-bud th, .lvt-d .lv-bud td { color: var(--muted); border-bottom: 0; }
-.lv-a { display: flex; gap: 10px; align-items: flex-start; background: var(--tile); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
-.lv-a svg { flex: none; margin-top: 3px; } .lv-a p { margin: 0; line-height: 1.55; }
-.sec h3.sub.lv-h { margin-top: 28px; }
+/* 매체 로고(2026-12-06 「구글·메타 텍스트 말고 회사 로고」) — 글자 대신 16px 로고, 이름은 마우스 올림·읽어 주기로 */
+.lv-pf { display: inline-flex; width: 16px; height: 16px; margin-right: 5px; vertical-align: -2px; flex: none; } .lv-pf svg { width: 100%; height: 100%; display: block; }
+.lvt thead .lv-pf { width: 17px; height: 17px; }

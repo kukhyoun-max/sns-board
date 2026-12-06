@@ -2716,27 +2716,36 @@
     }
   }
   // 지금 집행 중인 광고(2026-12-03 담당자 「현재 진행 중인 광고 데이터가 나와야 하지 않을까」): 광고 탭 맨 위.
-  // 2026-12-06 「그래프를 쓰던 표를 만들던 보기 편하게해」 → 지표 버튼·캠페인별 그래프 대신 표 두 장(시안 승인 후 「배포해」):
-  //  ① 비교표: 광고 하나 = 한 열, 지표 하나 = 한 줄, 칸마다 같은 유형 직전 광고 대비 판단(비쌈·쌈·높음·낮음, 좋음 파랑·나쁨 주황)
-  //  ② 날짜별 쓴 돈: 날짜 × 광고 + 하루 예산 줄. 클릭률이 직전의 3배 넘으면 실수 클릭 확인 안내 한 줄
-  // 구글 = 「구글애즈 캠페인」 탭(D.ads.live, 매일 06:00 상태)에서 켜짐·기간 안, 탭이 아직 없으면 최근 2일 안에 집행 기록이 있는 캠페인.
-  // 메타 = API 캠페인 중 상태 active(종료일이 지나도 active로 오는 일이 있어 「끝남」으로 표시, 이틀 지나면 뺌). 숫자는 일별 기록(어제까지) 합
+  // 2026-12-06 「그래프를 쓰던 표를 만들던 보기 편하게해」 → 표 두 장(e8bbcdc).
+  // 2026-12-06 「정보 더, 분석도」 → 「그래프는 한 장도 없나?」 → 「퍼포먼스 마케터 관점으로 맞는 대시보드야?」 → 시안 4 「나머지는 반영해」:
+  //  ① 테스트 결론: 질문 · 지금 답 · 근거 · 본 광고에 할 일(규칙으로 만듦, 표본이 적으면 판정 안 함)
+  //  ② 직전 광고와 비교: 가운데 = 직전, 오른쪽 = 좋아짐(비용은 쌀수록 오른쪽), 2배 넘으면 끝까지 + ≫
+  //  ③ 날짜별 쓴 돈: 광고마다 작은 막대, 같은 눈금, 점선 = 하루 예산, 1.5배 넘게 쓴 날 주황
+  //  ④ 소재별 조회당 비용(점선 = 입찰 목표 또는 직전) ⑤ 연령별 ⑥ 클릭 많은 게재 위치 ⑦ 광고별 숫자 표
+  // 구글 = 「구글애즈 캠페인」 탭(D.ads.live)에서 켜짐·기간 안. 조회는 「구글애즈 동영상」(camps[].v·gv), 연령·게재 위치·입찰 목표는 「구글애즈 분해」(gx).
+  // 메타 = API 캠페인 중 상태 active(종료일이 지나도 active로 오는 일이 있어 「끝남」, 이틀 지나면 뺌). 연령·게재 위치는 「메타 분해」(c.bx).
+  // 비교 기준: 같은 매체·유형의 직전 시즌(마지막 종료일부터 45일 안) 합. 동영상은 범퍼·인피드를 따로 봄(나가는 자리·조회 기준이 달라서).
   function adLiveHtml() {
     const A = D.ads || {}, td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), yd = addDays(td, -1);
     const wd = d => md2(d) + '(' + '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()] + ')';
     const noEnd = d => !d || d >= '2037';
     const idx = {}; (A.camps || []).forEach((c, i) => { idx[c.n] = i; });
-    const kind = (n, t) => { t = String(t || ''); return /VIDEO/.test(t) || /동영상|범퍼|인피드|쇼츠/.test(n) ? '동영상' : /DISPLAY/.test(t) || /디스플레이|배너/.test(n) ? '디스플레이' : /SEARCH/.test(t) || /검색/.test(n) ? '검색' : ''; };
-    // 구글 일별 rows = [캠페인 번호, 날짜, 비용, 노출, 클릭]
-    const gDay = (n, from) => { const i = idx[n], o = {}; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] === i && r[1] >= from) o[r[1]] = r[2]; }); return o; };
+    const kind = (n, t) => { t = String(t || ''); return /범퍼/.test(n) ? '범퍼' : /인피드/.test(n) ? '인피드' : /VIDEO/.test(t) || /동영상|쇼츠/.test(n) ? '동영상' : /DISPLAY/.test(t) || /디스플레이|배너/.test(n) ? '디스플레이' : /SEARCH/.test(t) || /검색/.test(n) ? '검색' : ''; };
+    // 구글 일별 rows = [캠페인 번호, 날짜, 비용, 노출, 클릭] → 날짜 → [비용, 노출, 클릭]
+    const gDay = (n, from) => { const i = idx[n], o = {}; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] === i && r[1] >= from) o[r[1]] = [r[2], r[3], r[4]]; }); return o; };
     const gSum = (n, from) => { const i = idx[n], o = { cost: 0, imp: 0, clk: 0 }; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] !== i || r[1] < from) return; o.cost += r[2]; o.imp += r[3]; o.clk += r[4]; }); return o; };
+    const gObj = (n, from, to, bud, k) => { const c = (A.camps || [])[idx[n]] || {}, s = gSum(n, from), gx = (A.gx || {})[n] || {};
+      if (c.v && c.v[0]) { s.vw = c.v[0]; s.vimp = c.v[1]; s.vcost = c.v[2]; }
+      return { pf: '구글', n, from, to, bud, k, s, dy: gDay(n, from), cpvT: gx.cpv || null, age: gx.age || [], place: gx.place || [], vids: (A.gv || []).filter(r => r[0] === n) }; };
     let G;
-    if (A.live && A.live.length) G = A.live.filter(c => c.st === 'ENABLED' && c.sv !== 'ENDED' && c.from <= td && (noEnd(c.to) || c.to >= td)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: noEnd(c.to) ? '' : c.to, bud: c.bud, k: kind(c.n, c.ty), s: gSum(c.n, c.from), dy: gDay(c.n, c.from) }));
-    else G = (A.camps || []).filter(c => !c.manual && c.to >= addDays(td, -2)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: '', bud: null, k: kind(c.n), s: gSum(c.n, c.from), dy: gDay(c.n, c.from) }));
-    // 메타 dy = [날짜, 지출(원), 노출, 링크 클릭] — 켜진 캠페인만 서버가 날짜별로 줌
+    if (A.live && A.live.length) G = A.live.filter(c => c.st === 'ENABLED' && c.sv !== 'ENDED' && c.from <= td && (noEnd(c.to) || c.to >= td)).map(c => gObj(c.n, c.from, noEnd(c.to) ? '' : c.to, c.bud, kind(c.n, c.ty)));
+    else G = (A.camps || []).filter(c => !c.manual && c.to >= addDays(td, -2)).map(c => gObj(c.n, c.from, '', null, kind(c.n)));
+    // 메타 dy = [날짜, 지출(원), 노출, 링크 클릭] · bx = { age|place: [[구분, 지출(원), 노출, 링크 클릭, 랜딩 조회]] }
     const mEnd = c => /^\d{4}-\d{2}-\d{2}$/.test(c.end || '') ? c.end : '';
-    const M = (A.meta || []).filter(c => c.api && c.st === 'active' && (!mEnd(c) || mEnd(c) >= addDays(td, -2))).map(c => { const dy = {}; (c.dy || []).forEach(r => { dy[r[0]] = r[1]; });
-      return { pf: '메타', n: metaLabel(c.n), rt: c.rt, from: c.from, to: mEnd(c), bud: null, k: META_RT[c.rt] === '랜딩 페이지 조회' || c.rt === 'link_click' ? '트래픽' : (META_RT[c.rt] || ''), s: { cost: c.spend || 0, imp: c.imp || 0, clk: c.clk || 0 }, dy }; });
+    const M = (A.meta || []).filter(c => c.api && c.st === 'active' && (!mEnd(c) || mEnd(c) >= addDays(td, -2))).map(c => { const dy = {}; (c.dy || []).forEach(r => { dy[r[0]] = [r[1], r[2], r[3]]; });
+      const lp = c.rt === 'landing_page_view' || c.lpv > 0;
+      return { pf: '메타', n: metaLabel(c.n), rt: c.rt, from: c.from, to: mEnd(c), bud: null, k: META_RT[c.rt] === '랜딩 페이지 조회' || c.rt === 'link_click' ? '트래픽' : (META_RT[c.rt] || ''),
+        s: { cost: c.spend || 0, imp: c.imp || 0, clk: c.clk || 0, lpv: lp ? c.lpv || 0 : null, reach: c.reach || null }, dy, age: (c.bx && c.bx.age) || [], place: (c.bx && c.bx.place) || [], vids: [] }; });
     const L = G.concat(M).sort((a, b) => (a.pf === b.pf ? 0 : a.pf === '구글' ? -1 : 1) || b.s.cost - a.s.cost);
     if (!L.length) {
       const lastG = (A.camps || []).map(c => c.to).sort().pop() || '', lastM = (A.meta || []).filter(c => /^\d{4}/.test(c.end)).map(c => c.end).sort().pop() || '', last = lastG > lastM ? lastG : lastM;
@@ -2745,55 +2754,173 @@
     // 열 이름: 위 = 매체, 아래 = 유형(같은 이름이 둘 이상이거나 유형을 모르면 캠페인 이름)
     const lab = x => x.k || x.n, dup = {}; L.forEach(x => { dup[lab(x)] = (dup[lab(x)] || 0) + 1; });
     L.forEach(x => { x.col = dup[lab(x)] > 1 || !x.k ? x.n : x.k; });
-    // 같은 유형 직전 광고: 이 광고 시작 전에 끝난 같은 매체·유형 캠페인 중 마지막 시즌(마지막 종료일부터 45일 안) 합계
+    // ── 지표: 비용은 낮을수록, 비율은 높을수록 좋음
+    const LOW = { cpm: 1, cpc: 1, cpv: 1, cpl: 1 };
+    const MIN = { ctr: ['clk', 100], cpc: ['clk', 100], vr: ['vw', 100], cpv: ['vw', 100], arr: ['clk', 100], cpl: ['lpv', 30], cpm: ['imp', 1000] };
+    const calc = t => ({ cpm: t.imp ? t.cost / t.imp * 1000 : null, cpc: t.clk ? t.cost / t.clk : null, ctr: t.imp ? t.clk / t.imp : null,
+      vr: t.vw && t.vimp ? t.vw / t.vimp : null, cpv: t.vw ? (t.vcost != null ? t.vcost : t.cost) / t.vw : null,
+      arr: t.lpv != null && t.clk ? t.lpv / t.clk : null, cpl: t.lpv ? t.cost / t.lpv : null, freq: t.reach && t.imp ? t.imp / t.reach : null });
     const liveN = new Set(L.map(x => x.n));
     const base = x => {
       let P;
-      if (x.pf === '구글') { if (!x.k) return null; P = (A.camps || []).filter(c => !liveN.has(c.n) && c.to < x.from && kind(c.n) === x.k).map(c => ({ e: c.to, cost: c.cost, imp: c.imp, clk: c.clk })); }
-      else P = (A.meta || []).filter(c => c.rt === x.rt && mEnd(c) && mEnd(c) < x.from && c.imp).map(c => ({ e: mEnd(c), cost: c.spend, imp: c.imp, clk: c.clk }));
+      if (x.pf === '구글') { if (!x.k) return null; P = (A.camps || []).filter(c => !liveN.has(c.n) && !c.manual && c.to < x.from && kind(c.n) === x.k).map(c => ({ e: c.to, cost: c.cost, imp: c.imp, clk: c.clk, vw: c.v ? c.v[0] : 0, vimp: c.v ? c.v[1] : 0, vcost: c.v ? c.v[2] : 0 })); }
+      else P = (A.meta || []).filter(c => c.rt === x.rt && mEnd(c) && mEnd(c) < x.from && c.imp).map(c => ({ e: mEnd(c), cost: c.spend, imp: c.imp, clk: c.clk, lpv: c.lpv || 0, reach: c.reach || 0 }));
       if (!P.length) return null;
-      const e = P.map(c => c.e).sort().pop(), Q = P.filter(c => c.e >= addDays(e, -45));
-      const cost = sum(Q.map(c => c.cost)), imp = sum(Q.map(c => c.imp)), clk = sum(Q.map(c => c.clk));
-      return { e, cpm: imp ? cost / imp * 1000 : null, cpc: clk ? cost / clk : null, ctr: imp ? clk / imp : null };
+      const e = P.map(c => c.e).sort().pop(), Q = P.filter(c => c.e >= addDays(e, -45)), S = k => sum(Q.map(c => c[k] || 0));
+      const t = { cost: S('cost'), imp: S('imp'), clk: S('clk'), vw: S('vw'), vimp: S('vimp'), vcost: S('vcost'), lpv: x.pf === '메타' ? S('lpv') : null, reach: S('reach') };
+      return Object.assign(calc(t), { e });
     };
-    L.forEach(x => { const t = x.s; x.B = base(x); x.now = { cpm: t.imp ? t.cost / t.imp * 1000 : null, cpc: t.clk ? t.cost / t.clk : null, ctr: t.imp ? t.clk / t.imp : null }; x.fresh = !t.cost && !t.imp; });
-    const cell = (v, s, sc) => '<td class="n"><b>' + v + '</b>' + (s ? '<span class="lv-s' + (sc ? ' ' + sc : '') + '">' + s + '</span>' : '') + '</td>';
-    // 판단 글자: 비용은 낮을수록, 클릭률은 높을수록 좋음 · ±3%는 「비슷」 · 2배 넘으면 배수
+    L.forEach(x => { x.B = base(x); x.now = calc(x.s); x.fresh = !x.s.cost && !x.s.imp; });
+    const enough = (x, m) => { const r = MIN[m]; return !r || (x.s[r[0]] || 0) >= r[1]; };
+    // 판단: [글자, 색 클래스, 좋은 쪽 % (그래프용)] · ±3%는 비슷 · 2배 넘으면 배수 · 클릭률 3배 이상은 「확인」(실수 클릭 의심)
     const judge = (x, m) => {
-      const b = x.B && x.B[m], v = x.now[m]; if (b == null || v == null || !b) return ['', ''];
-      const q = v / b, d = q - 1, good = m === 'ctr' ? d > 0 : d < 0;
-      if (Math.abs(d) <= 0.03) return ['비슷', ''];
-      if (m === 'ctr' && q >= 3) return [q.toFixed(1) + '배 · 확인', 'lv-chk'];
-      const w = q >= 2 ? q.toFixed(1) + '배 ' : Math.round(Math.abs(d) * 100) + '% ';
-      return [w + (m === 'ctr' ? (d > 0 ? '높음' : '낮음') : (d > 0 ? '비쌈' : '쌈')), good ? 'up' : 'down'];
+      const b = x.B && x.B[m], v = x.now[m]; if (b == null || v == null || !b) return null;
+      if (!enough(x, m)) return ['표본 적음', 'mu', null];
+      const q = v / b, d = q - 1, good = LOW[m] ? -d : d;
+      if (m === 'ctr' && q >= 3) return [q.toFixed(1) + '배 · 확인', 'lv-chk', 999];
+      if (Math.abs(d) <= 0.03) return ['비슷', 'mu', 0];
+      const big = q >= 2 ? q.toFixed(1) + '배 ' : Math.round(Math.abs(d) * 100) + '% ';
+      return [big + (LOW[m] ? (d > 0 ? '비쌈' : '쌈') : (d > 0 ? '높음' : '낮음')), good > 0 ? 'up' : 'down', LOW[m] ? (b / v - 1) * 100 : d * 100];
     };
-    const fv = (m, v) => v == null || !isFinite(v) ? '–' : m === 'ctr' ? (v * 100).toFixed(2) + '%' : fmt(Math.round(v)) + '원';
+    const fv = (m, v) => v == null || !isFinite(v) ? '–' : m === 'ctr' || m === 'vr' || m === 'arr' ? (v * 100).toFixed(m === 'ctr' ? 2 : 1) + '%' : m === 'freq' ? v.toFixed(2) + '회' : (v < 100 ? (Math.round(v * 10) / 10).toLocaleString('ko-KR') : fmt(Math.round(v))) + '원';
+    const MN = { cpm: '1천 회 노출당', cpc: '클릭당 비용', ctr: '클릭률', vr: '조회율', cpv: '조회당 비용', arr: '도착률', cpl: '도착당 비용' };
+    const ICO = { up: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>', chk: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', down: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M9 12h6"/>', need: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 9v6M9 12h6"/>' };
+    const CHIP = { up: '답 나옴', chk: '확인 필요', down: '고칠 것', wait: '판단 보류', need: '수집 전' };
+    const pctOf = (v, t) => v / t >= 2 ? (v / t).toFixed(1) + '배' : Math.round(v / t * 100) + '%';
+    // ── 연령·게재 위치 정리
+    const AGE = { AGE_RANGE_18_24: '18~24', AGE_RANGE_25_34: '25~34', AGE_RANGE_35_44: '35~44', AGE_RANGE_45_54: '45~54', AGE_RANGE_55_64: '55~64', AGE_RANGE_65_UP: '65+', AGE_RANGE_UNDETERMINED: '모름' };
+    // 연령 줄 → [이름, 노출, 클릭, 비용, 결과 수] · 결과 = 동영상은 조회, 메타 트래픽은 사이트 도착, 나머지는 클릭
+    const ageRows = x => {
+      const res = x.pf === '메타' ? (x.s.lpv != null ? 'lpv' : 'clk') : x.k === '동영상' && x.s.vw ? 'vw' : 'clk';
+      const by = {};
+      x.age.forEach(r => { const k = x.pf === '메타' ? String(r[0]).replace('-', '~') : (AGE[r[0]] || r[0]); if (k === '모름' || k === 'Unknown' || k === 'unknown') return;
+        const o = by[k] = by[k] || [k, 0, 0, 0, 0];
+        if (x.pf === '메타') { o[1] += r[2]; o[2] += r[3]; o[3] += r[1]; o[4] += res === 'lpv' ? r[4] : r[3]; } else { o[1] += r[1]; o[2] += r[2]; o[3] += r[3]; o[4] += res === 'vw' ? r[4] : r[2]; } });
+      return { res, rows: Object.values(by).sort((a, b) => a[0] < b[0] ? -1 : 1) };
+    };
+    const RESN = { vw: '조회', lpv: '도착', clk: '클릭' };
+    const BRAND = { 구글: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0124 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 01-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>',
+      메타: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0866FF" d="M6.9 4C5 4 3.3 5.3 2 7.1.7 9.2 0 11.9 0 14.4c0 .7.1 1.4.2 2 .1.3.1.6.3.9.1.3.2.5.4.8.7 1.2 1.8 1.9 3.6 1.9 1.5 0 2.6-.7 4-2.4.8-1 1.1-1.6 2.7-4.3l.8-1.3.2-.3.2.3 2.2 3.6c.7 1.2 1.7 2.6 2.5 3.3 1 1 2 1.2 3.1 1.2 1.1 0 1.9-.4 2.5-.8.3-.3.6-.6.8-1 .5-.9.9-2.1.9-3.7 0-2.7-.7-5.4-2.1-7.5C21 5 19.3 4 17.6 4c-1.1 0-2.1.5-3.1 1.3-.7.6-1.3 1.3-1.8 2-.7-.9-1.3-1.5-2-2C9.5 4.3 8.4 4 7.2 4zm10.2 2.1c1.1 0 2.2.8 3 2 1.1 1.7 1.6 4.2 1.6 6.4 0 1.5-.4 2.9-1.8 2.9-.6 0-1-.2-1.7-1-.5-.6-1.3-1.9-2.8-4.4l-.6-1c-.4-.7-.8-1.4-1.3-2l.2-.3C14.8 7 15.8 6.1 17.1 6.1zM6.9 6.6c1.3 0 2.1.8 2.7 1.4.3.3.7.9 1.2 1.6l-1 1.6c-.8 1.2-1.9 3-2.8 4.3-1.2 1.6-1.8 1.8-2.5 1.8-.5 0-1-.2-1.4-.8-.3-.4-.5-1.1-.5-2 0-2.2.6-4.5 1.7-6.1.5-.7 1-1.2 1.5-1.5.4-.2.7-.3 1.1-.3z"/></svg>' };
+    const pfI = x => '<span class="lv-pf" role="img" aria-label="' + x.pf + '" title="' + x.pf + '">' + BRAND[x.pf] + '</span>';
+    const PT = { MOBILE_APPLICATION: '앱', WEBSITE: '사이트', YOUTUBE_VIDEO: '유튜브 영상', YOUTUBE_CHANNEL: '유튜브 채널', GOOGLE_PRODUCTS: '구글', MOBILE_APP_CATEGORY: '앱' };
+    const MP = { facebook: '페이스북', instagram: '인스타', audience_network: '오디언스 네트워크', messenger: '메신저', threads: '스레드' };
+    const MPOS = { feed: '피드', instagram_reels: '릴스', facebook_reels: '릴스', story: '스토리', instagram_stories: '스토리', facebook_stories: '스토리', instagram_explore: '탐색', instagram_explore_grid_home: '탐색', marketplace: '마켓', video_feeds: '동영상 피드', search: '검색', an_classic: '앱', rewarded_video: '보상형 영상', instream_video: '인스트림', profile_feed: '프로필' };
+    const placeRows = x => x.place.map(r => { const p = String(r[0]).split('::'), app = x.pf === '구글' ? /APP/.test(p[0]) : p[0] === 'audience_network';
+      const name = x.pf === '구글' ? (PT[p[0]] ? PT[p[0]] + ' · ' : '') + (p.slice(1).join('::') || '이름 없음') : (MP[p[0]] || p[0]) + ' ' + (MPOS[p[1]] || p[1] || '');
+      return x.pf === '구글' ? { name, imp: r[1], clk: r[2], cost: r[3], app } : { name, imp: r[2], clk: r[3], cost: r[1], app }; }).filter(r => r.clk > 0 || r.imp > 0);
+    // ── ① 테스트 결론
+    const Q = [];
+    L.filter(x => !x.fresh).forEach(x => {
+      if (x.k === '동영상' && x.now.cpv != null) {
+        if (x.cpvT && enough(x, 'cpv')) { const ok = x.now.cpv <= x.cpvT;
+          Q.push([ok ? 'up' : 'down', pfI(x) + esc(x.col) + ' 조회 단가, 목표 안인가', ok ? '목표의 ' + pctOf(x.now.cpv, x.cpvT) + ' · 목표 안' : '목표의 ' + pctOf(x.now.cpv, x.cpvT) + ' · 목표 넘음',
+            '조회당 ' + fv('cpv', x.now.cpv) + ' · 목표 ' + fv('cpv', x.cpvT) + ' · 조회율 ' + fv('vr', x.now.vr), ok ? '지금 소재 유지' : '타깃·소재 점검']);
+        } else { const j = judge(x, 'cpv'); if (j) Q.push([j[1] === 'up' ? 'up' : j[1] === 'down' ? 'down' : 'wait', pfI(x) + esc(x.col) + ' 조회 단가, 직전보다 나은가', j[0] === '비슷' ? '직전과 비슷' : j[0] === '표본 적음' ? '조회가 아직 적어요' : '직전보다 ' + j[0],
+          '조회당 ' + fv('cpv', x.now.cpv) + ' · 직전 ' + fv('cpv', x.B.cpv), j[1] === 'down' ? '타깃·소재 점검' : '지금 소재 유지']); }
+      }
+      const jc = judge(x, 'ctr');
+      if (jc && jc[1] === 'lv-chk') {
+        const P = placeRows(x), tc = sum(P.map(r => r.clk)), ac = sum(P.filter(r => r.app).map(r => r.clk));
+        const ev = '클릭률 ' + fv('ctr', x.now.ctr) + ' · 직전의 ' + (x.now.ctr / x.B.ctr).toFixed(1) + '배';
+        if (tc) Q.push([ac / tc >= 0.5 ? 'down' : 'chk', pfI(x) + esc(x.col) + ' 클릭, 진짜 방문인가', '클릭 ' + pct0(ac / tc) + '가 앱에서', ev + ' · 게재 위치 ' + P.length + '곳', ac / tc >= 0.5 ? '앱 게재 위치 빼기' : '사이트 도착은 GA4로 확인']);
+        else Q.push(['chk', pfI(x) + esc(x.col) + ' 클릭, 진짜 방문인가', '실수 클릭일 수 있어요', ev, '게재 위치 보고서 확인']);
+      }
+      if (x.pf === '메타' && x.now.cpl != null) { const j = judge(x, 'cpl');
+        Q.push([!j || j[1] === 'mu' ? 'wait' : j[1] === 'up' ? 'up' : 'down', pfI(x) + esc(x.col) + ' 사이트 도착 단가는', !j ? '직전 기록 없음' : j[0] === '비슷' ? '직전과 비슷' : j[0] === '표본 적음' ? '도착이 아직 적어요' : '직전보다 ' + j[0],
+          '도착 ' + fmt(x.s.lpv) + '명 · 도착당 ' + fv('cpl', x.now.cpl) + (x.now.arr != null ? ' · 도착률 ' + fv('arr', x.now.arr) : ''), j && j[1] === 'down' ? '타깃·소재 점검' : '지금 설정 유지']); }
+      const ag = ageRows(x);
+      if (ag.rows.length >= 2) {
+        const ok = ag.rows.filter(r => r[4] >= 20 && r[3] > 0).map(r => [r[0], r[3] / r[4]]).sort((a, b) => a[1] - b[1]);
+        if (ok.length >= 2) Q.push(['up', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', ok[0][0] + '세가 가장 쌈', RESN[ag.res] + '당 ' + ok.slice(0, 3).map(r => r[0] + ' ' + fv('cpc', r[1])).join(' · '), '연령 입찰 조정 검토']);
+        else Q.push(['wait', pfI(x) + esc(x.col) + ' 연령별로 어디가 싼가', '연령마다 ' + RESN[ag.res] + '가 아직 적어요', RESN[ag.res] + ' 20건 넘는 연령이 2곳 미만', '며칠 더 보고 판단']);
+      }
+    });
+    if (!L.some(x => x.age.length)) Q.push(['need', '연령별 성과', '연령 숫자가 아직 없어요', '구글애즈 스크립트·메타 수집이 다음 기록 때 채움', '—']);
+    if (G.length && M.length) { const m = M.find(x => x.now.cpl != null);
+      Q.push(['wait', '<span class="lv-pf" role="img" aria-label="구글">' + BRAND.구글 + '</span>구글 · <span class="lv-pf" role="img" aria-label="메타">' + BRAND.메타 + '</span>메타 중 사이트로 더 싸게', 'GA4 연결 전엔 알 수 없어요', (m ? '메타 도착당 ' + fv('cpl', m.now.cpl) + ' · ' : '') + '구글은 도착 수를 못 받음', 'GA4 광고별 방문 연결 뒤 판단']); }
+    const conc = '<div class="lv-b"><h3 class="lv-t">테스트 결론</h3><div class="lv-q">' + Q.map(q => '<div class="lv-qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lv-i s-' + q[0] + '">' + ICO[q[0]] + '</svg><div>' +
+      '<span class="lv-qq">' + q[1] + '</span><span class="lv-qa"><b class="s-' + q[0] + '">' + q[2] + '</b><em>' + CHIP[q[0]] + '</em></span><span class="lv-qe">' + q[3] + '</span>' +
+      (q[4] !== '—' ? '<span class="lv-qd"><b>본 광고에 →</b> ' + q[4] + '</span>' : '') + '</div></div>').join('') + '</div><p class="note">판정은 클릭 100건 · 조회 100건 이상부터</p></div>';
+    // ── ② 직전 광고와 비교(발산 막대)
+    const VS_M = x => x.pf === '메타' ? ['cpl', 'arr', 'cpc', 'ctr', 'cpm'] : x.k === '동영상' ? ['vr', 'cpv', 'ctr', 'cpc', 'cpm'] : ['cpc', 'ctr', 'cpm'];
+    const vsRows = L.filter(x => x.B && !x.fresh).map(x => [x, VS_M(x).map(m => [m, judge(x, m)]).filter(r => r[1])]).filter(r => r[1].length);
+    const vs = vsRows.length ? '<div class="lv-b"><h3 class="lv-t">직전 광고와 비교</h3><div class="lv-vs"><div class="lv-vh"><span></span><span><i>← 나빠짐</i><i>좋아짐 →</i></span><span></span></div>' +
+      vsRows.map(([x, R]) => '<div class="lv-vg">' + pfI(x) + esc(x.col) + '</div>' + R.map(([m, j]) => {
+        const g = j[2], w = g == null ? 0 : Math.max(Math.min(100, Math.abs(g)) / 2, 0.8), cls = j[1] === 'lv-chk' ? 'chk' : j[1] === 'up' ? 'up' : j[1] === 'down' ? 'down' : 'mu';
+        return '<div class="lv-vr" title="' + MN[m] + ' ' + fv(m, x.now[m]) + ' · 직전 ' + fv(m, x.B[m]) + '"><span class="lv-vl">' + MN[m] + '</span><span class="lv-tr"><i class="' + cls + (g != null && g < 0 ? ' neg' : '') + '" style="width:' + (g == null ? 0 : w) + '%"></i>' + (g != null && Math.abs(g) > 100 ? '<em>≫</em>' : '') + '</span><b class="' + cls + '">' + j[0] + '</b></div>';
+      }).join('')).join('') + '</div><p class="note">가운데 줄 = 직전 · 오른쪽일수록 좋아짐</p></div>' : '';
+    // ── ③ 날짜별 쓴 돈(작은 막대 여러 개, 같은 눈금)
+    const from = L.map(x => x.from).sort()[0], days = []; for (let d = from < addDays(yd, -6) ? addDays(yd, -6) : from; d <= yd; d = addDays(d, 1)) days.push(d);
+    const mx = Math.max(1, ...L.flatMap(x => days.map(d => x.dy[d] ? x.dy[d][0] : 0)), ...L.map(x => x.bud || 0)) * 1.12;
+    const spark = x => { const slot = 42, W = slot * days.length, H = 150, top = 22, bot = H - 26, y = v => bot - (bot - top) * v / mx, T = [];
+      let s = '<svg class="lv-sp" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(x.col) + ' 날짜별 쓴 돈"><line x1="0" x2="' + W + '" y1="' + bot + '" y2="' + bot + '" class="ax"/>';
+      days.forEach((d, i) => { const cx = slot * i + slot / 2, r = x.dy[d], v = r ? r[0] : 0;
+        if (v > 0) { const hi = x.bud && v > x.bud * 1.5, h = Math.max(bot - y(v), 2);
+          s += '<rect x="' + (cx - 12) + '" y="' + (bot - h) + '" width="24" height="' + h + '" rx="3" class="' + (hi ? 'hi' : 'b') + '"><title>' + wd(d) + ' · 쓴 돈 ' + fmt(v) + '원' + (r && r[1] ? ' · 클릭 ' + fmt(r[2]) + ' · 클릭률 ' + (r[2] / r[1] * 100).toFixed(2) + '%' : '') + '</title></rect>';
+          T.push('<text x="' + cx + '" y="' + (bot - h - 6) + '" class="v">' + (v >= 1e4 ? (v / 1e4).toFixed(1) + '만' : fmt(v)) + '</text>'); }
+        else s += '<text x="' + cx + '" y="' + (bot - 6) + '" class="z">–</text>';
+        s += '<text x="' + cx + '" y="' + (H - 6) + '" class="d">' + md2(d) + '</text>'; });
+      if (x.bud) s += '<line x1="0" x2="' + W + '" y1="' + y(x.bud) + '" y2="' + y(x.bud) + '" class="bud"/>';
+      return '<div class="lv-spc"><span>' + pfI(x) + esc(x.col) + '</span>' + s + T.join('') + '</svg></div>'; };
+    const spend = days.length ? '<div class="lv-b"><h3 class="lv-t">날짜별 쓴 돈</h3><div class="lv-sps">' + L.map(spark).join('') + '</div><p class="note">점선 = 하루 예산 · 주황 = 예산의 1.5배 넘음</p></div>' : '';
+    // ④ 소재별 조회당 비용(영상 2개 이상인 동영상 광고) — 점선 = 입찰 목표, 없으면 직전
+    const vidBlk = L.filter(x => x.vids.length >= 2).map(x => {
+      const ttl = {}; x.vids.forEach(r => { ttl[r[2]] = (ttl[r[2]] || 0) + 1; });
+      const R = x.vids.map(r => { const it = D.items.find(i => i.c === '유튜브' && (i.u || '').indexOf(r[1]) >= 0);
+        return { id: r[1], name: ttl[r[2]] > 1 && it ? md2(it.d) + ' 올린 영상' : (r[2] || r[1]), imp: r[3], vw: r[4], cost: r[5], cpv: r[4] ? r[5] / r[4] : null }; }).filter(r => r.cpv != null).sort((a, b) => a.cpv - b.cpv);
+      const ref = x.cpvT || (x.B && x.B.cpv) || null, top = Math.max(ref || 0, ...R.map(r => r.cpv)) * 1.1;
+      return '<div class="lv-hb"><span class="lv-hs">' + pfI(x) + esc(x.col) + '</span>' + R.map(r => '<div class="lv-h"><div class="lv-hl"><span>' + esc(r.name) + ' <a href="https://www.youtube.com/watch?v=' + esc(r.id) + '" target="_blank" rel="noopener">영상 보기</a></span><b>' + fv('cpv', r.cpv) + '</b></div>' +
+        '<span class="lv-tr lv-tl"><i class="mu" style="width:' + (r.cpv / top * 100) + '%"></i>' + (ref ? '<u style="left:' + (ref / top * 100) + '%"></u>' : '') + '</span><span class="lv-hn">노출 ' + fmt(r.imp) + ' · 조회 ' + fmt(r.vw) + ' · 조회율 ' + (r.imp ? (r.vw / r.imp * 100).toFixed(1) + '%' : '–') + '</span></div>').join('') +
+        '<p class="note">점선 = ' + (x.cpvT ? '입찰 목표 ' + fv('cpv', x.cpvT) : '직전 ' + fv('cpv', ref)) + ' · 우열은 참고만</p></div>';
+    }).join('');
+    const vids = vidBlk ? '<div class="lv-b"><h3 class="lv-t">소재별 조회당 비용</h3>' + vidBlk + '</div>' : '';
+    // ⑤ 연령별 결과당 비용(가장 싼 연령 파랑, 결과 20건 미만은 「적음」)
+    const ageBlk = L.filter(x => x.age.length).map(x => { const ag = ageRows(x); if (!ag.rows.length) return '';
+      const R = ag.rows.map(r => ({ k: r[0], imp: r[1], n: r[4], cost: r[3], u: r[4] >= 20 ? r[3] / r[4] : null })), ok = R.filter(r => r.u != null), mn = ok.length ? Math.min(...ok.map(r => r.u)) : null, top = Math.max(1, ...ok.map(r => r.u)) * 1.1;
+      return '<div class="lv-hb"><span class="lv-hs">' + pfI(x) + esc(x.col) + ' · ' + RESN[ag.res] + '당 비용</span>' + R.map(r => '<div class="lv-vr lv-ar" title="' + r.k + ' · 노출 ' + fmt(r.imp) + ' · ' + RESN[ag.res] + ' ' + fmt(r.n) + ' · 쓴 돈 ' + fmt(Math.round(r.cost)) + '원"><span class="lv-vl">' + r.k + '</span><span class="lv-tr lv-tl"><i class="' + (r.u === mn && ok.length > 1 ? 'up' : 'mu') + '" style="width:' + (r.u == null ? 0 : r.u / top * 100) + '%"></i></span><b class="' + (r.u == null ? 'mu' : r.u === mn && ok.length > 1 ? 'up' : '') + '">' + (r.u == null ? '적음' : fv('cpc', r.u)) + '</b></div>').join('') + '</div>';
+    }).join('');
+    const ages = ageBlk ? '<div class="lv-b"><h3 class="lv-t">연령별</h3>' + ageBlk + '<p class="note">파랑 = 가장 쌈 · 20건 미만은 적음</p></div>' : '';
+    // ⑥ 클릭 많은 게재 위치 5곳(클릭 몫 막대)
+    const plBlk = L.filter(x => x.place.length).map(x => { const P = placeRows(x).sort((a, b) => b.clk - a.clk || b.imp - a.imp), tc = sum(P.map(r => r.clk)); if (!tc) return '';
+      const ac = sum(P.filter(r => r.app).map(r => r.clk));
+      return '<div class="lv-hb"><span class="lv-hs">' + pfI(x) + esc(x.col) + ' · 앱 클릭 ' + pct0(ac / tc) + '</span>' + P.slice(0, 5).map(r => '<div class="lv-vr lv-pr" title="' + esc(r.name) + ' · 노출 ' + fmt(r.imp) + ' · 클릭 ' + fmt(r.clk) + ' · 쓴 돈 ' + fmt(Math.round(r.cost)) + '원"><span class="lv-vl">' + esc(r.name) + '</span><span class="lv-tr lv-tl"><i class="' + (r.app ? 'down' : 'mu') + '" style="width:' + (r.clk / tc * 100) + '%"></i></span><b>' + pct0(r.clk / tc) + '</b></div>').join('') + '</div>';
+    }).join('');
+    const places = plBlk ? '<div class="lv-b"><h3 class="lv-t">클릭 많은 게재 위치</h3>' + plBlk + '<p class="note">막대 = 클릭 몫 · 주황 = 앱</p></div>' : '';
+    // ⑦ 광고별 숫자 표(값이 하나도 없는 줄은 뺌)
+    const cell = (v, s, sc) => '<td class="n"><b>' + v + '</b>' + (s ? '<span class="lv-s' + (sc && sc !== 'mu' ? ' ' + sc : '') + '">' + s + '</span>' : '') + '</td>';
+    const dash = '<td class="n mu">–</td>';
+    const mrow = m => L.map(x => { if (x.fresh || x.now[m] == null) return dash; const j = judge(x, m);
+      if (m === 'cpv' && x.cpvT) return cell(fv(m, x.now[m]), '목표의 ' + pctOf(x.now[m], x.cpvT), x.now[m] <= x.cpvT ? 'up' : 'down');
+      return cell(fv(m, x.now[m]), j ? j[0] : '', j ? j[1] : ''); });
+    const num = (f) => L.map(x => { const v = x.fresh ? null : f(x); return v == null ? dash : '<td class="n">' + v + '</td>'; });
     const R = [];
+    R.push(['g', '돈']);
     R.push(['기간', L.map(x => { const n = x.to ? daysBetween(x.from, x.to) + 1 : null, k = daysBetween(x.from, td) + 1;
       return x.to && x.to < td ? cell('끝남', wd(x.to) + ' 끝') : cell(n ? Math.min(k, n) + '/' + n + '일째' : k + '일째', x.to ? wd(x.to) + ' 끝' : x.pf === '구글' ? '종료일 없음' : ''); })]);
     R.push(['쓴 돈', L.map(x => { if (x.fresh) return cell('집행 전', x.from === td ? '숫자는 내일 아침' : '집행 기록 없음');
-      const last = x.to && x.to < yd ? x.to : yd, days = Math.max(daysBetween(x.from, last) + 1, 1);
-      return cell(wonF(x.s.cost), x.bud ? '예산의 ' + pct0(x.s.cost / (x.bud * days)) : '예산 없음'); })]);
-    R.push(['노출', L.map(x => '<td class="n">' + (x.fresh ? '–' : fmt(x.s.imp)) + '</td>')]);
-    R.push(['클릭', L.map(x => '<td class="n">' + (x.fresh ? '–' : fmt(x.s.clk)) + '</td>')]);
-    [['cpc', '클릭당 비용'], ['ctr', '클릭률'], ['cpm', '1천 회 노출당']].forEach(([m, t]) => R.push([t, L.map(x => { if (x.fresh) return '<td class="n">–</td>'; const j = judge(x, m); return cell(fv(m, x.now[m]), j[0], j[1]); })]));
-    const anyB = L.some(x => x.B);
-    const tbl = '<div class="lv-w"><table class="lvt" style="min-width:' + (72 + L.length * 96) + 'px"><thead><tr><th></th>' + L.map(x => '<th class="n" title="' + esc(x.n) + '"><span class="lv-s">' + x.pf + '</span>' + esc(x.col) + '</th>').join('') + '</tr></thead><tbody>' +
-      R.map(r => '<tr><th>' + r[0] + '</th>' + r[1].join('') + '</tr>').join('') + '</tbody></table></div>' +
-      (anyB ? '<p class="note">비교 = 같은 유형 직전 광고</p>' : '');
-    // 확인 안내: 클릭률이 직전의 3배 이상(실수 클릭 의심)
-    const chk = L.filter(x => !x.fresh && x.B && x.B.ctr && x.now.ctr != null && x.now.ctr / x.B.ctr >= 3);
-    const alert = chk.length ? '<div class="lv-a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16.5v.01"></path></svg><p>' +
-      chk.map(x => esc(x.col) + ' 클릭률이 직전의 ' + (x.now.ctr / x.B.ctr).toFixed(1) + '배예요.').join(' ') + ' 실수 클릭인지 게재 위치를 확인해 보세요.</p></div>' : '';
-    // 날짜별 쓴 돈: 가장 이른 시작일 ~ 어제(최근 7일), 하루 예산 줄
-    const from = L.map(x => x.from).sort()[0], days = []; for (let d = from < addDays(yd, -6) ? addDays(yd, -6) : from; d <= yd; d = addDays(d, 1)) days.push(d);
-    const daily = days.length ? '<h3 class="sub lv-h">날짜별 쓴 돈</h3><div class="lv-w"><table class="lvt lvt-d" style="min-width:' + (72 + L.length * 96) + 'px"><thead><tr><th></th>' + L.map(x => '<th class="n" title="' + esc(x.n) + '">' + esc(x.col) + '</th>').join('') + '</tr></thead><tbody>' +
-      days.map(d => '<tr><th>' + wd(d) + '</th>' + L.map(x => x.dy[d] != null ? '<td class="n">' + fmt(x.dy[d]) + '</td>' : '<td class="n mu">–</td>').join('') + '</tr>').join('') +
-      (L.some(x => x.bud) ? '<tr class="lv-bud"><th>하루 예산</th>' + L.map(x => '<td class="n">' + (x.bud ? fmt(x.bud) : '–') + '</td>').join('') + '</tr>' : '') +
-      '</tbody></table></div><p class="note">단위 원' + (M.length ? ' · 메타는 1달러 = ' + fmt((A && A.fx) || KRW_PER_USD) + '원으로 환산' : '') + '</p>' : '';
+      const last = x.to && x.to < yd ? x.to : yd, dd = Math.max(daysBetween(x.from, last) + 1, 1);
+      return cell(wonF(x.s.cost), x.bud ? '예산의 ' + pct0(x.s.cost / (x.bud * dd)) : '예산 없음'); })]);
+    R.push(['끝날 때', L.map(x => { if (x.to && x.to <= yd) return cell(wonF(x.s.cost), '확정'); if (!x.bud || !x.to) return dash;
+      return cell('약 ' + wonL(x.s.cost + x.bud * Math.max(daysBetween(yd, x.to), 0)), '하루 예산대로'); })]);
+    R.push(['g', '보인 정도']);
+    R.push(['노출', num(x => fmt(x.s.imp))]);
+    R.push(['본 사람', num(x => x.s.reach ? fmt(x.s.reach) + '명' : null)]);
+    R.push(['1인당 노출', L.map(x => x.fresh || x.now.freq == null ? dash : cell(fv('freq', x.now.freq), x.B && x.B.freq ? '직전 ' + fv('freq', x.B.freq) : ''))]);
+    R.push([MN.cpm, mrow('cpm')]);
+    R.push(['g', '영상 조회']);
+    R.push(['조회', num(x => x.s.vw ? fmt(x.s.vw) : null)]); R.push([MN.vr, mrow('vr')]); R.push([MN.cpv, mrow('cpv')]);
+    R.push(['g', '클릭']);
+    R.push(['클릭', num(x => fmt(x.s.clk))]); R.push([MN.ctr, mrow('ctr')]); R.push([MN.cpc, mrow('cpc')]);
+    R.push(['g', '사이트 도착']);
+    R.push(['도착', num(x => x.s.lpv != null ? fmt(x.s.lpv) + '명' : null)]); R.push([MN.arr, mrow('arr')]); R.push([MN.cpl, mrow('cpl')]);
+    // 값이 하나도 없는 줄 · 줄이 없는 묶음 빼기
+    const R2 = R.filter(r => r[0] === 'g' || r[1].some(c => c !== dash)).filter((r, i, a) => r[0] !== 'g' || (a[i + 1] && a[i + 1][0] !== 'g'));
+    const tbl = '<div class="lv-b lv-full"><h3 class="lv-t">광고별 숫자</h3><div class="lv-w"><table class="lvt" style="min-width:' + (88 + L.length * 104) + 'px"><thead><tr><th></th>' + L.map(x => '<th class="n" title="' + esc(x.n) + '">' + pfI(x) + esc(x.col) + '</th>').join('') + '</tr></thead><tbody>' +
+      R2.map(r => r[0] === 'g' ? '<tr class="lv-g"><th colspan="' + (L.length + 1) + '">' + r[1] + '</th></tr>' : '<tr><th>' + r[0] + '</th>' + r[1].join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<p class="note">비교 = 직전 광고' + (M.length ? ' · 메타 1달러 = ' + fmt((A && A.fx) || KRW_PER_USD) + '원' : '') + '</p></div>';
     LIVE_CH = null;
     const sub = '광고 ' + L.length + '개' + (sum(L.map(x => x.s.cost)) ? ' · 어제까지 ' + wonL(sum(L.map(x => x.s.cost))) : '');
-    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + sub + '</p></div></div>' + tbl + alert + daily + '</section><div class="gap"></div>';
+    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + sub + '</p></div></div><div class="lv-grid">' + conc + vs + spend + vids + ages + places + tbl + '</div></section><div class="gap"></div>';
   }
   let LIVE_CH = null;
   function drawLive() {
@@ -5486,6 +5613,7 @@
       c.usd = c.spend; c.spend = w(c.spend); c.budget = w(c.budget);
       if (c.mo) c.mo = c.mo.map(([k, s, i]) => [k, w(s || 0), i]);
       if (c.dy) c.dy = c.dy.map(([k, s, i, l]) => [k, w(s || 0), i, l]);
+      if (c.bx) ['age', 'place'].forEach(k => { c.bx[k] = (c.bx[k] || []).map(([g, s, i, l, p]) => [g, w(s || 0), i, l, p]); }); // 연령·게재 위치 지출도 원으로(2026-12-06)
     });
     const ig = D.items.filter(it => it.c === '인스타그램').map(it => [it, nz(it.n)]);
     M.forEach(c => {

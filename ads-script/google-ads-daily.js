@@ -7,12 +7,15 @@
  * - 「구글애즈 동영상」 탭: 캠페인 × 영상 합계(Campaign · Video ID · Video title · Impr. · Views · Cost)
  *   영상 ID로 유튜브 게시물에 광고 「확인」 표시가 붙음(loadAdLinks_).
  * - 「구글애즈 캠페인」 탭: 캠페인 상태·게재 상태·시작·종료·하루 예산·유형(2026-12-03). 보드 광고 탭 「지금 집행 중」이 읽음
+ * - 「구글애즈 분해」 탭: FROM ~ 어제 캠페인 × 연령 · 게재 위치(캠페인마다 클릭 많은 30곳) · 동영상 입찰 목표(2026-12-06). 보드 「테스트 결론」이 읽음
+ *   열: Kind(age·place·target) · Campaign · Key · Impr. · Clicks · Cost · Views
  * - 「실행 로그」 탭에 결과 한 줄을 남김. 08:00 Apps Script 기록이 이 값을 읽어 대시보드에 반영.
  * - 시트 편집 권한이 있는 구글 계정으로 승인해야 함. 이 스크립트는 시트에 쓰기만 하고 광고 설정은 바꾸지 않음.
  */
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1WshbvV-foluKpVu79vdZ75BBfH-ycME_nPe0RcJuwr4/edit';
 const FROM = '2019-01-01';                 // 계정에 남아 있는 가장 오래된 광고(2019-06)보다 앞
-const DAILY_TAB = '구글애즈 리포트', VIDEO_TAB = '구글애즈 동영상', LIVE_TAB = '구글애즈 캠페인', LOG_TAB = '실행 로그';
+const DAILY_TAB = '구글애즈 리포트', VIDEO_TAB = '구글애즈 동영상', LIVE_TAB = '구글애즈 캠페인', BRK_TAB = '구글애즈 분해', LOG_TAB = '실행 로그';
+// 분해(연령·게재 위치)도 FROM부터 전체(2026-12-06 「수집을 늘리면 과거도 함께」) — 날짜로 나누지 않고 캠페인별 합이라 줄 수가 적음
 
 function main() {
   const ss = SpreadsheetApp.openByUrl(SHEET_URL);
@@ -33,7 +36,7 @@ function main() {
     write_(ss, DAILY_TAB, ['Day', 'Campaign', 'Impr.', 'Clicks', 'Cost'], daily, 1);
 
     // 2) 캠페인 × 영상 (조회수 필드 이름이 API 버전에 따라 달라서 새 이름 → 옛 이름 순서로 시도)
-    let video = [];
+    let video = [], vField = '';
     ['video_trueview_views', 'video_views'].some(f => {
       try {
         const rows = [];
@@ -44,7 +47,7 @@ function main() {
           const r = v.next();
           rows.push([r.campaign.name, r.video.id, r.video.title || '', Number(r.metrics.impressions) || 0, Number(r.metrics[key]) || 0, won(r.metrics.costMicros)]);
         }
-        video = rows;
+        video = rows; vField = f;
         return true;
       } catch (e) { Logger.log(f + ': ' + e.message); return false; }
     });
@@ -70,8 +73,56 @@ function main() {
     });
     write_(ss, LIVE_TAB, ['Campaign', 'Status', 'Serving', 'Start', 'End', 'Daily budget', 'Type'], live, 5);
 
+    // 4) 분해(2026-12-06 「현재 진행 중인 광고 정보 더, 분석도」): 연령 · 게재 위치 · 동영상 입찰 목표. 실패해도 1~3은 그대로 씀
+    const brk = [], bLog = [];
+    const bFrom = FROM;
+    const bRange = "segments.date BETWEEN '" + bFrom + "' AND '" + to + "'";
+    const vKey = vField ? vField.replace(/_(\w)/g, (m, c) => c.toUpperCase()) : '';
+    // 연령: 광고 그룹이 여럿이면 캠페인 × 연령으로 더함
+    try {
+      const agg = {};
+      const q = AdsApp.search('SELECT campaign.name, ad_group_criterion.age_range.type, metrics.impressions, metrics.clicks, metrics.cost_micros' + (vField ? ', metrics.' + vField : '') +
+        ' FROM age_range_view WHERE ' + bRange + ' AND metrics.impressions > 0');
+      while (q.hasNext()) {
+        const r = q.next(), k = r.campaign.name + '§' + String((r.adGroupCriterion && r.adGroupCriterion.ageRange && r.adGroupCriterion.ageRange.type) || 'UNKNOWN');
+        const o = agg[k] = agg[k] || [0, 0, 0, 0];
+        o[0] += Number(r.metrics.impressions) || 0; o[1] += Number(r.metrics.clicks) || 0; o[2] += won(r.metrics.costMicros); o[3] += vKey ? Number(r.metrics[vKey]) || 0 : 0;
+      }
+      Object.keys(agg).forEach(k => { const p = k.split('§'), o = agg[k]; brk.push(['age', p[0], p[1], o[0], o[1], Math.round(o[2]), o[3]]); });
+      bLog.push('연령 ' + Object.keys(agg).length);
+    } catch (e) { bLog.push('연령 실패: ' + e.message); }
+    // 게재 위치: 캠페인마다 클릭 많은 30곳(유형::이름)
+    try {
+      const agg = {};
+      const q = AdsApp.search('SELECT campaign.name, group_placement_view.placement_type, group_placement_view.display_name, group_placement_view.placement, metrics.impressions, metrics.clicks, metrics.cost_micros' +
+        ' FROM group_placement_view WHERE ' + bRange + ' AND metrics.impressions > 0');
+      while (q.hasNext()) {
+        const r = q.next(), g = r.groupPlacementView || {};
+        const k = r.campaign.name + '§' + String(g.placementType || '') + '::' + String(g.displayName || g.placement || '').replace(/§/g, ' ');
+        const o = agg[k] = agg[k] || [0, 0, 0];
+        o[0] += Number(r.metrics.impressions) || 0; o[1] += Number(r.metrics.clicks) || 0; o[2] += won(r.metrics.costMicros);
+      }
+      const byC = {};
+      Object.keys(agg).forEach(k => { const i = k.indexOf('§'); (byC[k.slice(0, i)] = byC[k.slice(0, i)] || []).push([k.slice(i + 1), agg[k]]); });
+      Object.keys(byC).forEach(c => byC[c].sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]).slice(0, 30)
+        .forEach(([key, o]) => brk.push(['place', c, key, o[0], o[1], Math.round(o[2]), 0])));
+      bLog.push('게재 위치 ' + Object.keys(agg).length);
+    } catch (e) { bLog.push('게재 위치 실패: ' + e.message); }
+    // 동영상 입찰 목표(타겟 CPV, 원): 필드 이름이 API 버전마다 달라 차례로 시도
+    if (!['ad_group.target_cpv_micros', 'ad_group.cpv_bid_micros'].some(f => {
+      try {
+        const got = {}, key = f.split('.')[1].replace(/_(\w)/g, (m, c) => c.toUpperCase());
+        const q = AdsApp.search('SELECT campaign.name, ' + f + " FROM ad_group WHERE campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.advertising_channel_type = 'VIDEO'");
+        while (q.hasNext()) { const r = q.next(), v = won(r.adGroup[key]); if (v > 0) got[r.campaign.name] = Math.max(got[r.campaign.name] || 0, v); }
+        Object.keys(got).forEach(c => brk.push(['target', c, 'cpv', 0, 0, got[c], 0]));
+        bLog.push('입찰 목표 ' + Object.keys(got).length + '(' + f + ')');
+        return true;
+      } catch (e) { Logger.log(f + ': ' + e.message); return false; }
+    })) bLog.push('입찰 목표 못 읽음');
+    write_(ss, BRK_TAB, ['Kind', 'Campaign', 'Key', 'Impr.', 'Clicks', 'Cost', 'Views'], brk, 3);
+
     const cost = daily.reduce((s, r) => s + r[4], 0);
-    log_(ss, daily.length, '정상 — ' + FROM + '~' + to + ' 일별 ' + daily.length + '행(비용 ' + Math.round(cost).toLocaleString() + '원) · 영상 ' + video.length + '행 · 캠페인 ' + live.length + '개(켜짐 ' + live.filter(r => r[1] === 'ENABLED').length + ')');
+    log_(ss, daily.length, '정상 — ' + FROM + '~' + to + ' 일별 ' + daily.length + '행(비용 ' + Math.round(cost).toLocaleString() + '원) · 영상 ' + video.length + '행 · 캠페인 ' + live.length + '개(켜짐 ' + live.filter(r => r[1] === 'ENABLED').length + ') · 분해 ' + bLog.join(', '));
   } catch (e) {
     log_(ss, 0, '오류: ' + e.message);
     throw e;
