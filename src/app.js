@@ -495,7 +495,7 @@
     const sign = v => m === 'f' && v > 0 ? '+' : v < 0 ? '−' : '';
     const bTxt = v => m === 's' ? pctA(v) : sign(v) + fmtK(Math.abs(v));
     const bars = B.length ? '<div class="ov-ch" role="img" aria-label="' + esc(OV_M.find(x => x[0] === m)[1] + ' 날짜별: ' + B.map(x => x.lab + ' ' + (x.v == null ? '기록 없음' : bTxt(x.v))).join(', ')) + '"><div class="ov-cols" style="--n:' + B.length + '">' +
-      B.map(x => x.seg && x.seg.length ? '<span><b class="num">' + bTxt(x.v) + '</b><i class="cells stk' + (x.wide ? ' wide' : '') + '" style="height:' + Math.max(2, x.v / mx * 100).toFixed(1) + '%">' +
+      B.map(x => x.seg && x.seg.length ? '<span><b class="num">' + bTxt(x.v) + '</b><i class="cells ov-stk' + (x.wide ? ' wide' : '') + '" style="height:' + Math.max(2, x.v / mx * 100).toFixed(1) + '%">' +
         x.seg.map(s => '<u style="flex-grow:' + s.v + ';background:' + chColor(s.c) + '"></u>').join('') + '</i><small>' + x.lab + '</small></span>' :
         '<span><b class="num">' + (x.v == null ? '' : bTxt(x.v)) + '</b><i class="' + (x.wide ? 'wide' : x.v < 0 ? 'dn' : '') + (m === 'n' && x.v > 0 && chs.length > 1 && x.cs ? ' cells' : '') + '" style="height:' + (x.v == null ? 0 : Math.max(2, Math.abs(x.v) / mx * 100)).toFixed(1) + '%' + (m === 'n' && x.v > 0 && !(chs.length > 1 && x.cs) ? ';--c-u:var(--jj);' + unitBg(x.v, 'top') : '') + '">' + (m === 'n' && x.v > 0 && chs.length > 1 && x.cs ? x.cs.map(c => '<u style="background:' + (Array.isArray(c) ? 'linear-gradient(to right,' + chColor(c[0]) + ' 50%,' + chColor(c[1]) + ' 50%)' : chColor(c)) + '"></u>').join('') : '') + '</i><small>' + x.lab + '</small></span>').join('') + '</div></div>' +
       // 채널 비중 한 줄 막대(2026-11-08 「인스타 유튜브 비율 수치도 한줄짜리 그래프로」): 범례 위에 7일 조회 증가 비중을 채널 색으로 이어 붙임

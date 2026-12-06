@@ -1372,8 +1372,9 @@ em.nm { font-style: normal; font-weight: 700; color: var(--fg); }
 #ytbSec .bc-r.ours .hr-n { color: var(--fg); font-weight: 700; }
 #ytbSec .hr-seg { margin-bottom: 12px; }
 /* 개요 조회 막대 = 채널 쌓기 + 바로 아래 범례(2026-11-08 「어디서 봤나」 합침) */
-.ov-cols i.stk { gap: 1px; }
-.ov-cols i.stk.wide { opacity: .4; }
+/* 쌓은 막대 클래스 stk → ov-stk(2026-12-07): 관객 비율 칸의 .stk(위아래 여백 12px)가 걸려 24px 아래 막대가 안 보였음 */
+.ov-cols i.ov-stk { gap: 1px; }
+.ov-cols i.ov-stk.wide { opacity: .4; }
 .ov-ch + .ov-lg-in, .ov-ch + .ov-sh-in { margin-top: 34px; }
 .ov-sh-in { height: 12px; border-radius: 6px; }
 .ov-sh-in + .ov-lg-in { margin-top: 14px; }
