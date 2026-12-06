@@ -1451,3 +1451,18 @@ img[src*="/oardefault.jpg"]:not(.ok), img[src*="/oar2.jpg"]:not(.ok), img.wt { v
    칸은 글자보다 작아지지 않게 하고, 좁은 화면에서는 안쪽 여백·간격을 줄인 뒤 남는 폭을 칸마다 똑같이 나눔(그래도 모자라면 옆으로 밀어 봄) */
 .tt { flex-shrink: 0; }
 @media (max-width: 480px) { .top { gap: 6px; } .tt { flex: 1 0 auto; padding: 0 6px; } }
+/* 2026-12-06 광고 탭 「지금 집행 중」 표(그래프·지표 버튼 대신): 광고 하나 = 한 열, 지표 하나 = 한 줄 */
+.lv-w { overflow-x: auto; max-width: 760px; }
+.lv-a { max-width: 760px; box-sizing: border-box; }
+table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-md); }
+.lvt th, .lvt td { padding: 10px 0 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
+.lvt tr > :first-child { width: 72px; padding-left: 0; text-align: left; }
+.lvt thead th { border-bottom: 1px solid var(--fg); font-weight: 700; padding-top: 0; padding-bottom: 8px; word-break: keep-all; }
+.lvt tbody th { font-weight: 500; color: var(--muted); }
+.lvt td b { font-weight: 700; }
+.lvt .lv-s { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+.lvt .lv-s.up { color: var(--up-tx); } .lvt .lv-s.down { color: var(--down); } .lvt .lv-s.lv-chk { color: var(--fg); font-weight: 700; }
+.lvt-d { font-size: var(--fs-sm); } .lvt-d tbody th { color: var(--fg); } .lvt-d thead th { font-size: 14px; font-weight: 500; color: var(--muted); } .lvt-d .lv-bud th, .lvt-d .lv-bud td { color: var(--muted); border-bottom: 0; }
+.lv-a { display: flex; gap: 10px; align-items: flex-start; background: var(--tile); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+.lv-a svg { flex: none; margin-top: 3px; } .lv-a p { margin: 0; line-height: 1.55; }
+.sec h3.sub.lv-h { margin-top: 28px; }

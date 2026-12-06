@@ -336,6 +336,8 @@
     $('st1').textContent = md2(D.updated) + ' 기준'; $('st1').title = mdLabel(D.updated) + ' 기록 기준';
     $('st1').className = 'live';
     $('st2').textContent = weekly() ? '지난 기록 ' + md2(D.dates[D.dates.length - 2]) : '매주 월요일 7시 기록'; $('st2').title = weekly() ? '증가는 ' + mdLabel(D.dates[D.dates.length - 2]) + ' → ' + mdLabel(D.updated) + ' 기록 사이 값이에요' : '';
+    // 2026-12-06 광고 탭: 「지난 기록」은 게시물 주간 기록이라 광고와 무관 → 광고 숫자가 어디까지인지(매일 아침 전날까지)
+    if (S.view === 'ads') { const y = addDays(new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), -1); $('st2').textContent = '광고비는 ' + md2(y) + '(' + '일월화수목금토'[new Date(y + 'T00:00:00Z').getUTCDay()] + ')까지'; $('st2').title = '광고 숫자는 매일 아침 전날까지 들어와요'; }
     if (!TABS.includes(S.ch)) S.ch = '전체';
     $('rangeSeg').hidden = !rangeOn();
     $('rangeNote').hidden = !(rangeOn() && S.range === '7');
@@ -2714,86 +2716,84 @@
     }
   }
   // 지금 집행 중인 광고(2026-12-03 담당자 「현재 진행 중인 광고 데이터가 나와야 하지 않을까」): 광고 탭 맨 위.
+  // 2026-12-06 「그래프를 쓰던 표를 만들던 보기 편하게해」 → 지표 버튼·캠페인별 그래프 대신 표 두 장(시안 승인 후 「배포해」):
+  //  ① 비교표: 광고 하나 = 한 열, 지표 하나 = 한 줄, 칸마다 같은 유형 직전 광고 대비 판단(비쌈·쌈·높음·낮음, 좋음 파랑·나쁨 주황)
+  //  ② 날짜별 쓴 돈: 날짜 × 광고 + 하루 예산 줄. 클릭률이 직전의 3배 넘으면 실수 클릭 확인 안내 한 줄
   // 구글 = 「구글애즈 캠페인」 탭(D.ads.live, 매일 06:00 상태)에서 켜짐·기간 안, 탭이 아직 없으면 최근 2일 안에 집행 기록이 있는 캠페인.
-  // 메타 = API 캠페인 중 상태 active. 쓴 돈·노출은 일별 기록(어제까지) 합, 오늘 켠 캠페인은 다음 날 아침부터 숫자가 들어옴
+  // 메타 = API 캠페인 중 상태 active(종료일이 지나도 active로 오는 일이 있어 「끝남」으로 표시, 이틀 지나면 뺌). 숫자는 일별 기록(어제까지) 합
   function adLiveHtml() {
     const A = D.ads || {}, td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), yd = addDays(td, -1);
     const wd = d => md2(d) + '(' + '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()] + ')';
     const noEnd = d => !d || d >= '2037';
     const idx = {}; (A.camps || []).forEach((c, i) => { idx[c.n] = i; });
-    const gSum = (n, from) => { const i = idx[n], o = { cost: 0, imp: 0, clk: 0, y: null }; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] !== i || r[1] < from) return; o.cost += r[2]; o.imp += r[3]; o.clk += r[4]; if (r[1] === yd) o.y = { cost: r[2], imp: r[3] }; }); return o; };
+    const kind = (n, t) => { t = String(t || ''); return /VIDEO/.test(t) || /동영상|범퍼|인피드|쇼츠/.test(n) ? '동영상' : /DISPLAY/.test(t) || /디스플레이|배너/.test(n) ? '디스플레이' : /SEARCH/.test(t) || /검색/.test(n) ? '검색' : ''; };
+    // 구글 일별 rows = [캠페인 번호, 날짜, 비용, 노출, 클릭]
+    const gDay = (n, from) => { const i = idx[n], o = {}; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] === i && r[1] >= from) o[r[1]] = r[2]; }); return o; };
+    const gSum = (n, from) => { const i = idx[n], o = { cost: 0, imp: 0, clk: 0 }; if (i == null) return o; (A.rows || []).forEach(r => { if (r[0] !== i || r[1] < from) return; o.cost += r[2]; o.imp += r[3]; o.clk += r[4]; }); return o; };
     let G;
-    if (A.live && A.live.length) G = A.live.filter(c => c.st === 'ENABLED' && c.sv !== 'ENDED' && c.from <= td && (noEnd(c.to) || c.to >= td)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: noEnd(c.to) ? '' : c.to, bud: c.bud, ty: c.ty, s: gSum(c.n, c.from) }));
-    else G = (A.camps || []).filter(c => !c.manual && c.to >= addDays(td, -2)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: '', bud: null, s: gSum(c.n, c.from) }));
+    if (A.live && A.live.length) G = A.live.filter(c => c.st === 'ENABLED' && c.sv !== 'ENDED' && c.from <= td && (noEnd(c.to) || c.to >= td)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: noEnd(c.to) ? '' : c.to, bud: c.bud, k: kind(c.n, c.ty), s: gSum(c.n, c.from), dy: gDay(c.n, c.from) }));
+    else G = (A.camps || []).filter(c => !c.manual && c.to >= addDays(td, -2)).map(c => ({ pf: '구글', n: c.n, from: c.from, to: '', bud: null, k: kind(c.n), s: gSum(c.n, c.from), dy: gDay(c.n, c.from) }));
     // 메타 dy = [날짜, 지출(원), 노출, 링크 클릭] — 켜진 캠페인만 서버가 날짜별로 줌
-    const M = (A.meta || []).filter(c => c.api && c.st === 'active').map(c => { const y = (c.dy || []).find(r => r[0] === yd), v = {}; (c.dy || []).forEach(r => { v[r[0]] = [0, r[0], r[1], r[2], r[3]]; });
-      return { pf: '메타', n: metaLabel(c.n), from: c.from, to: '', bud: null, v, s: { cost: c.spend || 0, imp: c.imp || 0, clk: c.clk || 0, y: y ? { cost: y[1], imp: y[2] } : null } }; });
-    const L = G.concat(M).sort((a, b) => b.s.cost - a.s.cost || (a.from < b.from ? 1 : -1));
+    const mEnd = c => /^\d{4}-\d{2}-\d{2}$/.test(c.end || '') ? c.end : '';
+    const M = (A.meta || []).filter(c => c.api && c.st === 'active' && (!mEnd(c) || mEnd(c) >= addDays(td, -2))).map(c => { const dy = {}; (c.dy || []).forEach(r => { dy[r[0]] = r[1]; });
+      return { pf: '메타', n: metaLabel(c.n), rt: c.rt, from: c.from, to: mEnd(c), bud: null, k: META_RT[c.rt] === '랜딩 페이지 조회' || c.rt === 'link_click' ? '트래픽' : (META_RT[c.rt] || ''), s: { cost: c.spend || 0, imp: c.imp || 0, clk: c.clk || 0 }, dy }; });
+    const L = G.concat(M).sort((a, b) => (a.pf === b.pf ? 0 : a.pf === '구글' ? -1 : 1) || b.s.cost - a.s.cost);
     if (!L.length) {
       const lastG = (A.camps || []).map(c => c.to).sort().pop() || '', lastM = (A.meta || []).filter(c => /^\d{4}/.test(c.end)).map(c => c.end).sort().pop() || '', last = lastG > lastM ? lastG : lastM;
       return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2></div></div><p class="note">지금 켜진 광고가 없어요' + (last ? ' · 마지막 집행 ' + wd(last) : '') + '</p></section><div class="gap"></div>';
     }
-    const bud = sum(L.map(x => x.bud || 0));
-    // 부제: 한 매체면 「광고 N개 · 하루 예산」, 섞이면 「구글 2 · 메타 1」(메타 예산은 안 받아서 합치지 않음)
-    const liveSub = G.length && M.length ? '구글 ' + G.length + ' · 메타 ' + M.length : '광고 ' + L.length + '개' + (bud ? ' · 하루 ' + won(bud) : '');
-    const rowOf = x => {
-      const n = x.to ? daysBetween(x.from, x.to) + 1 : null, k = Math.min(daysBetween(x.from, td) + 1, n || 1e9);
-      const fresh = !x.s.cost && !x.s.imp, tot = x.bud && n ? x.bud * n : null;
-      // 아랫줄: 매체 · 끝나는 날 · 며칠째(시작일·예산·클릭은 마우스 올림) / 오른쪽: 예산 쓴 비율(없으면 어제 쓴 돈)
-      const m = ['<b class="hm-who">' + x.pf + '</b>', x.to ? wd(x.to) + ' 끝' : x.pf === '메타' ? '' : '종료일 없음', n ? k + '/' + n + '일째' : k + '일째'].filter(Boolean).join(' · ');
-      const r = fresh ? (x.from === td ? '숫자는 내일 아침' : '집행 기록 없음') : tot ? '예산 ' + pct0(x.s.cost / tot) + ' 씀' : x.s.y ? '어제 ' + won(x.s.y.cost) : '노출 ' + fmtK(x.s.imp);
-      x.mline = m;
-      const tip = x.tip = ['시작 ' + wd(x.from), x.bud ? '하루 예산 ' + wonF(x.bud) : '', tot ? '전체 예산 ' + wonF(tot) : '', x.s.y ? '어제 ' + wonF(x.s.y.cost) + ' · 노출 ' + fmt(x.s.y.imp) : '', x.s.imp ? '시작부터 노출 ' + fmt(x.s.imp) + ' · 클릭 ' + fmt(x.s.clk) : '', '큰 값 = 시작부터 어제까지 쓴 돈'].filter(Boolean).join(' · ');
-      return hmRow({ tag: 'li', t: esc(x.n), v: fresh ? '집행 전' : won(x.s.cost), vc: fresh ? 'mu' : '', m, r, tip });
+    // 열 이름: 위 = 매체, 아래 = 유형(같은 이름이 둘 이상이거나 유형을 모르면 캠페인 이름)
+    const lab = x => x.k || x.n, dup = {}; L.forEach(x => { dup[lab(x)] = (dup[lab(x)] || 0) + 1; });
+    L.forEach(x => { x.col = dup[lab(x)] > 1 || !x.k ? x.n : x.k; });
+    // 같은 유형 직전 광고: 이 광고 시작 전에 끝난 같은 매체·유형 캠페인 중 마지막 시즌(마지막 종료일부터 45일 안) 합계
+    const liveN = new Set(L.map(x => x.n));
+    const base = x => {
+      let P;
+      if (x.pf === '구글') { if (!x.k) return null; P = (A.camps || []).filter(c => !liveN.has(c.n) && c.to < x.from && kind(c.n) === x.k).map(c => ({ e: c.to, cost: c.cost, imp: c.imp, clk: c.clk })); }
+      else P = (A.meta || []).filter(c => c.rt === x.rt && mEnd(c) && mEnd(c) < x.from && c.imp).map(c => ({ e: mEnd(c), cost: c.spend, imp: c.imp, clk: c.clk }));
+      if (!P.length) return null;
+      const e = P.map(c => c.e).sort().pop(), Q = P.filter(c => c.e >= addDays(e, -45));
+      const cost = sum(Q.map(c => c.cost)), imp = sum(Q.map(c => c.imp)), clk = sum(Q.map(c => c.clk));
+      return { e, cpm: imp ? cost / imp * 1000 : null, cpc: clk ? cost / clk : null, ctr: imp ? clk / imp : null };
     };
-    const rows = L.map(rowOf).join('');
-    // 캠페인별 날짜 그래프(2026-12-03 「그래프는 없어?」·「메타는?」·「저 그래프가 맞나」 → 쌓기 대신 캠페인마다 한 장).
-    // 매체·유형이 다른 노출·클릭을 합치지 않으려고 캠페인을 나눔. 위 버튼 하나로 전부 바꿈:
-    //  광고비 = 막대 + 그 캠페인 하루 예산 점선 · 1천 회당 비용·클릭당 비용·클릭률 = 선 + 같은 유형 직전 광고 값 점선(8~9월 수시처럼 마지막으로 끝난 시즌)
-    // 큰 값 = 판단: 광고비는 지난 날 예산 대비 쓴 비율, 단가는 시작부터 어제까지 값이 직전보다 몇 % 다른지
+    L.forEach(x => { const t = x.s; x.B = base(x); x.now = { cpm: t.imp ? t.cost / t.imp * 1000 : null, cpc: t.clk ? t.cost / t.clk : null, ctr: t.imp ? t.clk / t.imp : null }; x.fresh = !t.cost && !t.imp; });
+    const cell = (v, s, sc) => '<td class="n"><b>' + v + '</b>' + (s ? '<span class="lv-s' + (sc ? ' ' + sc : '') + '">' + s + '</span>' : '') + '</td>';
+    // 판단 글자: 비용은 낮을수록, 클릭률은 높을수록 좋음 · ±3%는 「비슷」 · 2배 넘으면 배수
+    const judge = (x, m) => {
+      const b = x.B && x.B[m], v = x.now[m]; if (b == null || v == null || !b) return ['', ''];
+      const q = v / b, d = q - 1, good = m === 'ctr' ? d > 0 : d < 0;
+      if (Math.abs(d) <= 0.03) return ['비슷', ''];
+      if (m === 'ctr' && q >= 3) return [q.toFixed(1) + '배 · 확인', 'lv-chk'];
+      const w = q >= 2 ? q.toFixed(1) + '배 ' : Math.round(Math.abs(d) * 100) + '% ';
+      return [w + (m === 'ctr' ? (d > 0 ? '높음' : '낮음') : (d > 0 ? '비쌈' : '쌈')), good ? 'up' : 'down'];
+    };
+    const fv = (m, v) => v == null || !isFinite(v) ? '–' : m === 'ctr' ? (v * 100).toFixed(2) + '%' : fmt(Math.round(v)) + '원';
+    const R = [];
+    R.push(['기간', L.map(x => { const n = x.to ? daysBetween(x.from, x.to) + 1 : null, k = daysBetween(x.from, td) + 1;
+      return x.to && x.to < td ? cell('끝남', wd(x.to) + ' 끝') : cell(n ? Math.min(k, n) + '/' + n + '일째' : k + '일째', x.to ? wd(x.to) + ' 끝' : x.pf === '구글' ? '종료일 없음' : ''); })]);
+    R.push(['쓴 돈', L.map(x => { if (x.fresh) return cell('집행 전', x.from === td ? '숫자는 내일 아침' : '집행 기록 없음');
+      const last = x.to && x.to < yd ? x.to : yd, days = Math.max(daysBetween(x.from, last) + 1, 1);
+      return cell(wonF(x.s.cost), x.bud ? '예산의 ' + pct0(x.s.cost / (x.bud * days)) : '예산 없음'); })]);
+    R.push(['노출', L.map(x => '<td class="n">' + (x.fresh ? '–' : fmt(x.s.imp)) + '</td>')]);
+    R.push(['클릭', L.map(x => '<td class="n">' + (x.fresh ? '–' : fmt(x.s.clk)) + '</td>')]);
+    [['cpc', '클릭당 비용'], ['ctr', '클릭률'], ['cpm', '1천 회 노출당']].forEach(([m, t]) => R.push([t, L.map(x => { if (x.fresh) return '<td class="n">–</td>'; const j = judge(x, m); return cell(fv(m, x.now[m]), j[0], j[1]); })]));
+    const anyB = L.some(x => x.B);
+    const tbl = '<div class="lv-w"><table class="lvt" style="min-width:' + (72 + L.length * 96) + 'px"><thead><tr><th></th>' + L.map(x => '<th class="n" title="' + esc(x.n) + '"><span class="lv-s">' + x.pf + '</span>' + esc(x.col) + '</th>').join('') + '</tr></thead><tbody>' +
+      R.map(r => '<tr><th>' + r[0] + '</th>' + r[1].join('') + '</tr>').join('') + '</tbody></table></div>' +
+      (anyB ? '<p class="note">비교 = 같은 유형 직전 광고</p>' : '');
+    // 확인 안내: 클릭률이 직전의 3배 이상(실수 클릭 의심)
+    const chk = L.filter(x => !x.fresh && x.B && x.B.ctr && x.now.ctr != null && x.now.ctr / x.B.ctr >= 3);
+    const alert = chk.length ? '<div class="lv-a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16.5v.01"></path></svg><p>' +
+      chk.map(x => esc(x.col) + ' 클릭률이 직전의 ' + (x.now.ctr / x.B.ctr).toFixed(1) + '배예요.').join(' ') + ' 실수 클릭인지 게재 위치를 확인해 보세요.</p></div>' : '';
+    // 날짜별 쓴 돈: 가장 이른 시작일 ~ 어제(최근 7일), 하루 예산 줄
+    const from = L.map(x => x.from).sort()[0], days = []; for (let d = from < addDays(yd, -6) ? addDays(yd, -6) : from; d <= yd; d = addDays(d, 1)) days.push(d);
+    const daily = days.length ? '<h3 class="sub lv-h">날짜별 쓴 돈</h3><div class="lv-w"><table class="lvt lvt-d" style="min-width:' + (72 + L.length * 96) + 'px"><thead><tr><th></th>' + L.map(x => '<th class="n" title="' + esc(x.n) + '">' + esc(x.col) + '</th>').join('') + '</tr></thead><tbody>' +
+      days.map(d => '<tr><th>' + wd(d) + '</th>' + L.map(x => x.dy[d] != null ? '<td class="n">' + fmt(x.dy[d]) + '</td>' : '<td class="n mu">–</td>').join('') + '</tr>').join('') +
+      (L.some(x => x.bud) ? '<tr class="lv-bud"><th>하루 예산</th>' + L.map(x => '<td class="n">' + (x.bud ? fmt(x.bud) : '–') + '</td>').join('') + '</tr>' : '') +
+      '</tbody></table></div><p class="note">단위 원' + (M.length ? ' · 메타는 1달러 = ' + fmt((A && A.fx) || KRW_PER_USD) + '원으로 환산' : '') + '</p>' : '';
     LIVE_CH = null;
-    const GG = G.concat(M.filter(x => Object.keys(x.v).length)).filter(x => x.s.cost || x.s.imp);
-    if (GG.length) {
-      const LM = [['cost', '광고비'], ['cpm', '1천 회당'], ['cpc', '클릭당'], ['ctr', '클릭률']];
-      if (!LM.some(m => m[0] === S.liveM)) S.liveM = 'cost';
-      const m = S.liveM;
-      const kind = x => { const t = String(x.ty || ''), n = x.n; return /VIDEO/.test(t) || /동영상|범퍼|인피드|쇼츠/.test(n) ? '동영상' : /DISPLAY/.test(t) || /디스플레이|배너/.test(n) ? '디스플레이' : /SEARCH/.test(t) || /검색/.test(n) ? '검색' : ''; };
-      const liveN = new Set(G.map(x => x.n));
-      // 같은 유형 직전 광고: 이 캠페인 시작 전에 끝난 구글 캠페인 중 마지막 시즌(마지막 종료일부터 45일 안) 합계
-      const base = x => {
-        if (x.pf !== '구글' || !kind(x)) return null;
-        const P = (A.camps || []).filter(c => !liveN.has(c.n) && c.to < x.from && kind({ n: c.n }) === kind(x));
-        if (!P.length) return null;
-        const e = P.map(c => c.to).sort().pop(), Q = P.filter(c => c.to >= addDays(e, -45));
-        const cost = sum(Q.map(c => c.cost)), imp = sum(Q.map(c => c.imp)), clk = sum(Q.map(c => c.clk));
-        return { e, cpm: imp ? cost / imp * 1000 : null, cpc: clk ? cost / clk : null, ctr: imp ? clk / imp : null };
-      };
-      const fv = (k, v) => v == null || !isFinite(v) ? '–' : k === 'ctr' ? (v * 100).toFixed(2) + '%' : k === 'cost' ? won(v) : fmt(Math.round(v)) + '원';
-      const cards = GG.map((x, i) => {
-        const v = x.v || (() => { const j = idx[x.n], o = {}; (A.rows || []).forEach(r => { if (r[0] === j && r[1] >= x.from) o[r[1]] = r; }); return o; })();
-        const end = x.to || yd, days = []; for (let d = x.from < addDays(end, -60) ? addDays(end, -60) : x.from; d <= end; d = addDays(d, 1)) days.push(d);
-        const past = days.filter(d => d <= yd), B = base(x);
-        const tot = { cost: x.s.cost, imp: x.s.imp, clk: x.s.clk }, now = { cpm: tot.imp ? tot.cost / tot.imp * 1000 : null, cpc: tot.clk ? tot.cost / tot.clk : null, ctr: tot.imp ? tot.clk / tot.imp : null };
-        let jv = '', jc = 'mu', sub = '';
-        // 광고비: 큰 값 = 시작부터 어제까지 쓴 돈, 오른쪽 = 지난 날 하루 예산 대비(예산 없는 메타는 하루 평균)
-        if (m === 'cost') { jv = won(tot.cost); jc = ''; sub = x.bud && past.length ? '하루 예산의 ' + pct0(tot.cost / (x.bud * past.length)) : '하루 평균 ' + won(past.length ? tot.cost / past.length : null); }
-        // 단가: 2배를 넘으면 %가 아니라 배수(화면 원칙), 비교할 직전 광고가 없으면 값만 크게 두고 같은 숫자를 아랫줄에 다시 쓰지 않음
-        else { const b = B && B[m]; if (b && now[m] != null) { const q = now[m] / b, d = q - 1; jv = Math.abs(d) <= 0.03 ? '직전과 비슷' : q >= 2 ? '직전의 ' + q.toFixed(1) + '배' : '직전보다 ' + (d > 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '%'; sub = '지금 ' + fv(m, now[m]) + ' · 직전 ' + fv(m, b); } else { jv = fv(m, now[m]); sub = '비교할 직전 광고 없음'; } }
-        return { x, v, days, B, id: 'liveC' + i, head: hmRow({ t: esc(x.n), v: jv, vc: jc, m: x.mline + (m !== 'cost' && x.pf === '메타' ? ' · 링크 클릭' : ''), r: sub, tip: x.tip }) };
-      });
-      LIVE_CH = { cards, m, yd, wd, fv };
-      const anyB = cards.some(c => c.B), anyBud = GG.some(x => x.bud);
-      // 첫 마디만 펼쳐 보여서(tidySubs) 점선 뜻을 맨 앞에
-      const note = m === 'cost' ? (anyBud ? '점선 = 하루 예산 · ' : '') + '막대 = 그날 쓴 돈 · 빈 칸은 남은 날'
-        : (anyB ? '점선 = 같은 유형 직전 광고 · ' + wd(cards.find(c => c.B).B.e) + ' 끝 · ' : '') + '선 = 그날 값' + (m === 'ctr' ? '' : ' · 낮을수록 싸요');
-      return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + liveSub + '</p></div></div>' +
-        (L.length > GG.length ? '<ol class="hm-list adl">' + L.filter(x => !GG.includes(x)).map(rowOf).join('') + '</ol>' : '') +
-        '<div class="sh" style="margin-top:' + (L.length > GG.length ? 20 : 4) + 'px"><div><h3 class="sub">' + { cost: '날짜별 쓴 돈', cpm: '1천 회 노출당 비용', cpc: '클릭당 비용', ctr: '클릭률' }[m] + '</h3></div><div class="seg" id="liveBy" aria-label="볼 지표">' + LM.map(q => '<button type="button" data-lm="' + q[0] + '" aria-pressed="' + (m === q[0]) + '">' + q[1] + '</button>').join('') + '</div></div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:8px 24px">' + cards.map(c => '<div>' + c.head + '<div class="chart" style="height:130px"><canvas id="' + c.id + '"></canvas></div></div>').join('') + '</div>' +
-        '<p class="note">' + note + '</p></section><div class="gap"></div>';
-    }
-    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + liveSub + '</p></div></div>' +
-      '<ol class="hm-list adl">' + rows + '</ol></section><div class="gap"></div>';
+    const sub = '광고 ' + L.length + '개' + (sum(L.map(x => x.s.cost)) ? ' · 어제까지 ' + wonL(sum(L.map(x => x.s.cost))) : '');
+    return '<section class="sec"><div class="sh"><div><h2>지금 집행 중</h2><p>' + sub + '</p></div></div>' + tbl + alert + daily + '</section><div class="gap"></div>';
   }
   let LIVE_CH = null;
   function drawLive() {
