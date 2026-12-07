@@ -923,16 +923,17 @@
     const pc = cnt(w.posts, w.mon), ppc = cnt(w.pposts, w.pm);
     t.push(kpiTile('이번 주 올린 게시물', w.posts.length + '<small>개</small>', w.pposts.length || w.posts.length ? '지난주 같은 때 ' + w.pposts.length + '개' : '아직 없어요', '',
       weekBars(pc.map((x, i) => addDays(w.mon, i) <= w.end ? x : undefined), ppc, '요일별 게시 수 · 회색 = 지난주 · 반반 칸 = 공식 계정과 hong 공동작업', 1, false, chs.length > 1 ? WK_D.map((n, k) => chOrder(w.posts.filter(it => it.d === addDays(w.mon, k)))) : null), 'posts'));
-    // ③ 팔로워 이번 주 변화(인스타·hong 매일 기록, 월요일 아침 → 지금)
+    // ③ 팔로워 이번 주 변화(인스타·hong 매일 기록, 일요일 기록 → 지금)
+    // D.fol 날짜 값 = 그날 마지막 기록이라 기준은 전날(일요일) 값. 2026-12-08 수정: 월요일 값을 기준으로 잡아 월요일엔 늘 「0명 · 지난주 0」, 요일 막대도 하루씩 밀렸음
     chs.filter(c => c === '인스타그램' || c === 'hong._.video').forEach(c => {
       if (t.length >= 3 && chs.length > 1 && c !== '인스타그램') return;
       const F = {}; (D.fol || []).filter(r => r[1] === c).forEach(r => { F[r[0]] = r[2]; });
       const live = TD.d && (TD.d.acct || []).find(a => a.c === c);
       const now = live && live.fol != null ? live.fol : F[w.end];
-      const base = F[w.mon], pbase = F[w.pm], pnow = F[w.pe];
+      const base = F[addDays(w.mon, -1)], pbase = F[addDays(w.pm, -1)], pnow = F[w.pe];
       if (now == null || base == null) return;
       const chg = now - base, pchg = pbase != null && pnow != null ? pnow - pbase : null;
-      const dv = WK_D.map((n, k) => { const d = addDays(w.mon, k); if (d > w.end) return undefined; const a = F[d], b = d === w.end ? now : F[addDays(d, 1)]; return a != null && b != null ? b - a : null; });
+      const dv = WK_D.map((n, k) => { const d = addDays(w.mon, k); if (d > w.end) return undefined; const a = F[addDays(d, -1)], b = d === w.end ? now : F[d]; return a != null && b != null ? b - a : null; });
       const mxAbs = Math.max(1, ...dv.filter(v => v != null && v !== undefined).map(Math.abs));
       t.push(kpiTile(chName(c) + ' 팔로워 이번 주', '<span class="' + (chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat') + '">' + sgn(chg) + fmt(chg) + '</span><small>명</small>', '지금 ' + fmt(now) + '명' + (pchg != null ? ' · 지난주 ' + sgn(pchg) + fmt(pchg) : ''), '',
         '<svg class="kbars wk pm" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="요일별 팔로워 증감"><line x1="0" y1="14" x2="100" y2="14" class="zl"/>' + dv.map((v, i) => { if (v == null) return ''; const hh = Math.max(1, Math.abs(v) / mxAbs * 13); return '<rect class="' + (v < 0 ? 'dn' : 'up') + '" x="' + (i * 100 / 7 + 100 / 7 * 0.27).toFixed(2) + '" y="' + (v < 0 ? 14 : 14 - hh).toFixed(2) + '" width="' + (100 / 7 * 0.46).toFixed(2) + '" height="' + hh.toFixed(2) + '" rx="0.8"/>'; }).join('') + '</svg><div class="kb-l">' + WK_D.map(n => '<span>' + n + '</span>').join('') + '</div>', 'fol'));

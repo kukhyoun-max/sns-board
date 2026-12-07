@@ -1429,6 +1429,9 @@ function saveDailyClean_(ss, D, today) {
     sh.getRange(i + 2, DAILY_HEADER.length + 1, 1, DAILY_CLEAN.length).setValues([a]);
     n++;
   });
+  // 캐시에 넣을 D에도 같은 값을 넣음(2026-12-08): D.daily는 이 함수보다 먼저 시트에서 읽혀 오늘 줄 I~N이 직전 기록 값이었음
+  // → 「이번 주 늘어난 조회」가 직전 기록 뒤에 올린 게시물을 빼고 계산됨(12-07 +2,342 표시, 실제 +18,689)
+  (D.daily || []).forEach(r => { const a = agg[String(r[1])]; if (r[0] === today && a) for (let j = 0; j < a.length; j++) r[DAILY_HEADER.length + j] = a[j]; });
   return n;
 }
 // 한 번만: 「스냅샷」 탭의 기록일별로 합계 채우기
