@@ -953,7 +953,8 @@
   function attnHtml(chs, w) {
     const A = [], n = D.dates.length - 1, mi = D.dates.indexOf(w.mon), j = mi >= 0 && mi < n ? mi : n - 1;
     window.__attn = [];
-    const row = (lv, lab, c, t, val, it, r) => A.push(hmRow({ tag: it ? 'button' : 'div', attr: it ? 'type="button" data-wa="' + (window.__attn.push(it) - 1) + '"' : '', c, t, m: lab, v: val, vc: lv, r }));
+    // 게시물 줄은 왼쪽에 썸네일(2026-12-07 담당자 「썸네일이 들어가면 좋겠는데」) — 다른 목록과 같은 ovImg
+    const row = (lv, lab, c, t, val, it, r) => A.push(hmRow({ tag: it ? 'button' : 'div', attr: it ? 'type="button" data-wa="' + (window.__attn.push(it) - 1) + '"' : '', thumb: it ? ovImg(it, 'hm-th ov-th') : '', c, t, m: lab, v: val, vc: lv, r }));
     // 게시물 줄(2026-10-24): 오른쪽 위 = 결과(조회 315만), 오른쪽 아래 = 평소 대비(색). 숫자만 있으면 무엇이 몇 %인지 몰라서
     const pRow = (lv, lab, it, r) => row('', lab, it.c, esc(title(it.n)), mName(it) + ' ' + fmtK(mainVal(it)), it, '<b class="' + lv + '">' + vsTxt(r) + '</b>');
     // 이번 주 게시물 중 가장 잘 된 것 · 가장 낮은 것(같은 형식 같은 날수 평소 대비)
