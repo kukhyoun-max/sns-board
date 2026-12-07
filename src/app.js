@@ -4378,7 +4378,8 @@
     // 캘린더 제목 「(인스타) 제목」·「(유튜브/인스타) 제목」 → 채널 색 글자 + 제목 한 줄
     const pch = k => /유튜브|숏츠|쇼츠/.test(k) ? '유튜브' : /hong|홍/.test(k) ? 'hong._.video' : '인스타그램';
     const wd = x => '일월화수목금토'[new Date(x + 'T00:00:00Z').getUTCDay()];
-    const PL = pl.slice(0, 6).map(x => { const m = String(x[1]).match(/^\(([^)]+)\)\s*(.*)$/); return { x, m, ks: m ? m[1].split('/').map(k => k.trim()) : [], ok: [], lk: [], nm: [] }; });
+    // 보류 일정(2026-12-07 「뭔가 잘못됐지?」): 제목 끝 「(보류)」는 올릴 게 아니라서 짝 맞추기에서 빼고 오른쪽 값은 「보류」. 같은 날 인스타 보류 일정이 끼어 3D 캠퍼스 맵 캐러셀이 「게시 완료」가 안 됐음
+    const PL = pl.slice(0, 6).map(x => { const m = String(x[1]).match(/^\(([^)]+)\)\s*(.*)$/); return { x, m, ks: m ? m[1].split('/').map(k => k.trim()) : [], ok: [], lk: [], nm: [], hold: /[(\[]보류[)\]]\s*$/.test(String(x[1])) }; });
     // 오늘 예정이 실제로 올라갔는지(2026-10-22): 오늘 올린 게시물·스토리와 채널로 맞춤. 제목 낱말이 캡션에 겹치는 게시물을 먼저, 없으면 같은 채널 아무거나(게시물 하나는 한 예정에만)
     const pool = (d.posts || []).filter(p => p.at.slice(0, 10) === d.today), words = t => (String(t).match(/[가-힣A-Za-z0-9]{2,}/g) || []);
     // 스토리(2026-11-11 「밑에꺼가 올라갔고 위에꺼는 아직」): 스토리는 캡션이 없어 일정 순서대로 채우면 09:10 일정이 09:40 일정 대신 「게시 완료」가 됨
@@ -4391,11 +4392,11 @@
       if (usedS[si] || usedT[ti]) return; usedS[si] = usedT[ti] = 1; SL[si].q.lk[SL[si].j] = ST[ti].u; SL[si].q.ok[SL[si].j] = 1;
     });
     [true, false].forEach(strict => PL.forEach(q => {
-      if (q.x[0] !== d.today) return;
+      if (q.x[0] !== d.today || q.hold) return;
       q.ks.forEach((k, j) => {
         if (q.ok[j]) return;
         if (/스토리/.test(k)) return;
-        const one = PL.filter(o => o.x[0] === d.today && o.ks.some(kk => !/스토리/.test(kk) && pch(kk) === pch(k))).length === 1;
+        const one = PL.filter(o => o.x[0] === d.today && !o.hold && o.ks.some(kk => !/스토리/.test(kk) && pch(kk) === pch(k))).length === 1;
         if (!strict && !one) return;
         const W = words(q.m ? q.m[2] : q.x[1]), i = pool.findIndex(p => p.c === pch(k) && (!strict || W.some(w => String(p.n).includes(w))));
         if (i >= 0) { q.lk[j] = pool[i].u; q.nm[j] = pool[i].n; pool.splice(i, 1); q.ok[j] = 1; }
@@ -4403,7 +4404,7 @@
     }));
     // 날짜보다 먼저 올린 것(2026-10-28 「캠퍼스 투어 2화」 10/29 일정이 28일에 올라감): 오늘 남은 게시물 중 제목 낱말이 2개 이상 겹치면 그 예정도 올라간 것으로
     PL.forEach(q => {
-      if (q.x[0] <= d.today) return;
+      if (q.x[0] <= d.today || q.hold) return;
       const W = words(q.m ? q.m[2] : q.x[1]);
       q.ks.forEach((k, j) => {
         if (/스토리/.test(k)) return;
@@ -4414,12 +4415,13 @@
     // 예상 값 줄이기(2026-11-10 「유튜브 게시 예정 이상해」): 설명 「예상: 롱폼 조회 800~1,500 / 쇼츠 조회 1,000~2,500」처럼 길면 제목 자리를 다 밀어냄 → 첫 범위만 「800~1.5천」, 전문은 마우스 올림
     const fcShort = s => {
       const r = String(s || '').match(/([\d.,]+)\s*(만|천)?\s*~\s*([\d.,]+)\s*(만|천)?/);
-      if (!r) return String(s || '').slice(0, 12);
+      // 범위가 없을 때(2026-12-07): 12자에서 자르면 「계산 안 함(/prec」처럼 괄호 중간에서 끊김 → 괄호 설명은 빼고(전문은 마우스 올림), 숫자가 없는 말(「계산 안 함」·「근거 없음」)은 값으로 안 보임
+      if (!r) { const t = String(s || '').replace(/\s*[(（].*$/, '').trim(); return /\d/.test(t) ? t.slice(0, 12) : ''; }
       const n = (v, u) => Number(v.replace(/,/g, '')) * (u === '만' ? 1e4 : u === '천' ? 1e3 : 1);
       return fmtK(n(r[1], r[2] || (Number(r[1].replace(/,/g, '')) < 100 ? r[4] : ''))) + '~' + fmtK(n(r[3], r[4]));
     };
     const anyTh = PL.some(q => /^data:image/.test(q.x[4] || ''));
-    const rows = pl.length ? PL.map(({ x, m, ks, ok, lk, nm }) => {
+    const rows = pl.length ? PL.map(({ x, m, ks, ok, lk, nm, hold }) => {
       const done = ks.length && ks.every((k, j) => ok[j]), some = ok.some(Boolean), now = x[0] === d.today;
       // 게시 완료면 올린 게시물로(채널이 여럿이면 피드 게시물 먼저), 주소를 못 받았으면 폴더 그대로
       const pu = done && (ks.map((k, j) => /스토리/.test(k) ? '' : lk[j]).find(Boolean) || lk.find(Boolean)), href = pu || x[2];
@@ -4430,7 +4432,7 @@
       const im = /^data:image/.test(x[4] || '') ? x[4] : '', thumb = anyTh ? '<span class="hm-th" style="--c:' + chColor(pch(ks[0] || '')) + '" aria-hidden="true">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy">' : '') + '</span>' : '';
       return hmRow({ tag: href ? 'a' : 'div', attr: href ? 'href="' + esc(href) + '" target="_blank" rel="noopener" title="' + (pu ? '올린 게시물 열기' : '업로드 폴더 열기') + (x[3] ? ' · 예상 ' + esc(x[3]) : '') + '"' : '', cls: done ? 'done' : '', thumb,
         tip: !href && x[3] ? '예상 ' + x[3] : '',
-        t: real ? '<span title="일정: ' + esc(calT) + '">' + esc(real) + '</span>' : esc(calT), m: meta, v: done ? '게시 완료' : some ? '일부 올림' : x[3] ? '예상 ' + esc(fcShort(x[3])) : '', vc: done || some ? 'up' : '', r: pu ? '게시물 ›' : x[2] ? '폴더 ›' : '' });
+        t: real ? '<span title="일정: ' + esc(calT) + '">' + esc(real) + '</span>' : esc(calT), m: meta, v: done ? '게시 완료' : some ? '일부 올림' : hold ? '보류' : fcShort(x[3]) ? '예상 ' + esc(fcShort(x[3])) : '', vc: done || some ? 'up' : '', r: pu ? '게시물 ›' : x[2] ? '폴더 ›' : '' });
     }).join('') : hmRow({ t: '7일 안에 잡힌 일정이 없어요', m: '공식 SNS 발행 일정 캘린더 기준' });
     return hmSec2('게시 예정', pl.length ? '공식 SNS 발행 일정 · 7일' : '', '<div class="hm-list">' + rows + '</div>');
   }

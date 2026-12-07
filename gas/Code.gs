@@ -6872,7 +6872,9 @@ function planThumb_(url) {
     const it = DriveApp.getFolderById(m[1]).getFiles(), F = [];
     while (it.hasNext() && F.length < 40) { const f = it.next(), t = f.getMimeType(); if (/^(image|video)\//.test(t)) F.push({ f, n: f.getName(), v: /^video\//.test(t) }); }
     if (!F.length) return '';
-    F.sort((a, b) => (a.v - b.v) || (/cover|커버/i.test(b.n) - /cover|커버/i.test(a.n)) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0));
+    // 「스토리_…」 이미지는 공유형 투명 틀이라 썸네일이 검게 나옴(2026-12-07 3D 캠퍼스 맵) → 영상보다도 뒤로
+    F.forEach(x => { x.s = /^스토리_/.test(x.n) ? 1 : 0; });
+    F.sort((a, b) => (a.s - b.s) || (a.v - b.v) || (/cover|커버/i.test(b.n) - /cover|커버/i.test(a.n)) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0));
     const f = F[0].f, key = 'pth:' + f.getId() + ':' + f.getLastUpdated().getTime(), c = CacheService.getScriptCache(), hit = c.get(key);
     if (hit != null) return hit;
     // 드라이브 썸네일 주소에 =s160을 붙여 작게(1장 10~20KB). 안 되면 DriveApp 썸네일(220px)
