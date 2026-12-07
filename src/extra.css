@@ -1533,5 +1533,7 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .lv-lg > span { display: inline-block; } .lv-lg > span > i { display: inline-block; vertical-align: calc(0.425em - 6px); }
 /* 날짜별 쓴 돈 한 줄(2026-12-06 「한줄로」): 광고 수만큼 칸, 그림은 칸 폭에 맞춤 */
 .lv-sps { display: grid; gap: 12px; } .lv-spc { min-width: 0; } .lv-spc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lv-sp { width: 100%; height: auto; }
-/* 위 채널 탭 로고(2026-12-07 「탭 로고는 넣어」, E안): 인스타·유튜브·블로그는 로고만, hong은 로고 + 글자 */
-.tt .tlg { width: 22px; height: 22px; vertical-align: calc(0.425em - 11px); margin-right: 5px; } .tt.t-only .tlg { margin-right: 0; } .t-lg { min-width: 32px; }
+/* 위 채널 탭 로고 + 이름(2026-12-07 「로고 타이틀」): 휴대폰은 로고 16px·여백을 줄여 한 줄에 */
+.tt .tlg { width: 18px; height: 18px; vertical-align: calc(0.425em - 9px); margin-right: 5px; }
+@media (max-width: 480px) { .tt .tlg { width: 16px; height: 16px; vertical-align: calc(0.425em - 8px); margin-right: 3px; } }
+@media (max-width: 480px) { .top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }
