@@ -183,9 +183,10 @@
     return lines[0] || '(캡션 없음)';
   }
   // named(2026-12-07 「로고 옆에 타이틀이 있어야지」): 카드·표 머리는 로고 + 이름. 게시물 줄(line)은 짧게 로고만(hong은 늘 이름)
+  // named = 'chip'(2026-12-07 「이 부분에서는 로고가 빠져야겠다」·「전주대 라고 쓰자 타대학 비교에서는」): 타 대학 비교는 로고 없이 이름 칩만(타 대학 칩과 같은 모양), 인스타는 「전주대」
   function badge(ch, named) {
-    if (LOGO[ch]) return '<span class="chl">' + lg(ch) + (named || ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
-    return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(chName(ch)) + '</span>'; }
+    if (LOGO[ch] && named !== 'chip') return '<span class="chl">' + lg(ch) + (named || ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
+    return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(named === 'chip' && ch === '인스타그램' ? '전주대' : chName(ch)) + '</span>'; }
   // 콘텐츠 표기: [채널] 유형 · 제목
   const TYPE_SHORT = { '릴스/영상': '릴스', '1분 이하': '쇼츠', '1~3분': '1~3분', '3~10분': '3~10분', '10분 초과': '10분 초과', '캐러셀': '캐러셀', '이미지': '이미지', '릴스': '릴스', '스토리': '스토리' };
   const typeShort = t => TYPE_SHORT[t] || t || '';
@@ -1337,7 +1338,7 @@
     const firstB = D.items.filter(it => isBench(it.c)).map(it => it.d).sort()[0];
     const blk = (ttl, key, f, why) => {
       const mx = Math.max(...R.map(r => r[key] || 0)) || 1;
-      return '<div class="bc-b"><h3>' + ttl + '</h3>' + R.map(r => '<div class="bc-r' + (r.ch === '인스타그램' ? ' ours' : '') + '"><span class="bc-n">' + badge(r.ch, 1) + '</span>' +
+      return '<div class="bc-b"><h3>' + ttl + '</h3>' + R.map(r => '<div class="bc-r' + (r.ch === '인스타그램' ? ' ours' : '') + '"><span class="bc-n">' + badge(r.ch, 'chip') + '</span>' +
         '<span class="bc-t">' + (r[key] == null ? '' : '<i style="width:' + Math.max(2, r[key] / mx * 100) + '%;background:' + chColor(r.ch) + '"></i>') + '</span>' +
         '<span class="bc-v num">' + (r[key] == null ? '<span class="mu">' + why(r) + '</span>' : f(r)) + '</span></div>').join('') + '</div>';
     };
@@ -1676,7 +1677,7 @@
     const tot = M.def[2] === 'sum' || M.def[2] === 'count';
     const selI = CS.sel == null ? -1 : M.bk.findIndex(b => b.k === CS.sel);
     const rows = M.series.slice().sort((a, b) => (b.id === 'sum') - (a.id === 'sum'));
-    const nm = s => s.id === 'sum' && M.series.some(x => x.id === 'bench') ? '우리 채널 합계' : s.label || (s.ch ? chName(s.ch) + (benchMode() && s.ch === '인스타그램' ? '(우리)' : '') : M.def[1]);
+    const nm = s => s.id === 'sum' && M.series.some(x => x.id === 'bench') ? '우리 채널 합계' : s.label || (s.ch ? (benchMode() && s.ch === '인스타그램' ? '전주대' : chName(s.ch)) : M.def[1]);
     const col = s => s.color || (s.ch ? chColor(s.ch) : css('--up'));
     const rng = b => b.from === b.to ? dot(b.from) : dot(b.from) + ' ~ ' + dot(b.to > M.to ? M.to : b.to);
     const cnt = M.growth ? null : (s, i) => s.arrs && s.arrs[i] ? s.arrs[i].length : null;
@@ -1740,7 +1741,7 @@
     const ds = M.series.map(s => {
       const col = s.color || (s.ch ? chColor(s.ch) : main);
       const bi = s.ch && isBench(s.ch) ? benchNames().indexOf(s.ch) : s.id === 'bench' ? 0 : -1, dash = bi < 0 ? undefined : [undefined, [6, 3], [2, 2]][bi % 3];
-      const o = { label: s.label || (s.ch ? chName(s.ch) + (benchMode() && s.ch === '인스타그램' ? '(우리)' : '') : M.def[1]), data: s.data, borderColor: col, borderDash: dash, spanGaps: true, order: s.id === 'sum' ? 0 : bi >= 0 ? 2 : 1 };
+      const o = { label: s.label || (s.ch ? (benchMode() && s.ch === '인스타그램' ? '전주대' : chName(s.ch)) : M.def[1]), data: s.data, borderColor: col, borderDash: dash, spanGaps: true, order: s.id === 'sum' ? 0 : bi >= 0 ? 2 : 1 };
       if (TY === 'bar') Object.assign(o, { backgroundColor: M.split ? col : s.data.map((v, i) => i === selI ? css('--fg') : col), borderRadius: 3, maxBarThickness: 28, stack: M.split && !M.hasSum && M.def[2] !== 'ratio' && M.def[2] !== 'hit' && M.def[2] !== 'med' ? 's' : undefined });
       else Object.assign(o, { segment: { borderDash: c => !M.growth && c.p1DataIndex === labels.length - 1 ? [4, 4] : dash }, borderWidth: s.id === 'sum' ? 3 : bi >= 0 ? 1.5 : 2, cubicInterpolationMode: 'monotone', pointRadius: labels.length <= 14 ? 3 : 0, pointHoverRadius: 5, pointBackgroundColor: col,
         fill: !M.split, backgroundColor: ctx => { const ch = ctx.chart; if (!ch.chartArea) return 'transparent'; const g = ch.ctx.createLinearGradient(0, ch.chartArea.top, 0, ch.chartArea.bottom); g.addColorStop(0, col + '40'); g.addColorStop(1, col + '00'); return g; } });
@@ -3199,14 +3200,14 @@
     });
     let html = secOpen('한눈에 비교', periodPhrase() + ' 게시물 · 타 대학은 릴스만 조회가 공개돼 <b>좋아요</b>로 비교해요 · 규모보다 운영 방식을 보는 용도예요') +
       '<div class="tw"><table class="tbl"><thead><tr><th>계정</th><th>최근 게시</th><th class="n">게시</th><th class="n">주당 게시</th><th class="n">게시물당 좋아요</th><th class="n">릴스 조회 중간값</th><th class="n">댓글/좋아요</th><th class="n">릴스 비중</th></tr></thead><tbody>' +
-      data.map(d => '<tr><td>' + badge(d.ch) + ' <span style="color:var(--muted);font-size:var(--fs-xs)">' + esc(d.ch === '인스타그램' ? '우리' : d.ch) + '</span></td><td>' + (d.latest ? (x => x <= 0 ? '오늘' : x <= 30 ? x + '일 전' : dot(d.latest))(daysBetween(d.latest, D.updated)) + (daysBetween(d.latest, D.updated) > 14 ? ' <span class="tag st-warn">수집 지연</span>' : '') + (D.stale && D.stale[d.ch] ? ' <span class="tag st-warn" title="최근 두 기록의 값이 모두 같아요">자료 멈춤</span>' : '') : '–') + '</td><td class="n">' + d.n + '</td><td class="n">' + (d.perWeek ? d.perWeek.toFixed(1) + '개/주' : '–') + '</td><td class="n">' + (d.hidden ? '<span style="color:var(--muted)">비공개</span>' : fmtK(d.like)) + '</td><td class="n">' + fmtK(d.reelV) + '</td><td class="n">' + (d.hidden ? '–' : pct(d.cr)) + '</td><td class="n">' + pct0(d.reels) + '</td></tr>').join('') +
+      data.map(d => '<tr><td>' + badge(d.ch, 'chip') + ' <span style="color:var(--muted);font-size:var(--fs-xs)">' + esc(d.ch === '인스타그램' ? 'jjuniv' : d.ch) + '</span></td><td>' + (d.latest ? (x => x <= 0 ? '오늘' : x <= 30 ? x + '일 전' : dot(d.latest))(daysBetween(d.latest, D.updated)) + (daysBetween(d.latest, D.updated) > 14 ? ' <span class="tag st-warn">수집 지연</span>' : '') + (D.stale && D.stale[d.ch] ? ' <span class="tag st-warn" title="최근 두 기록의 값이 모두 같아요">자료 멈춤</span>' : '') : '–') + '</td><td class="n">' + d.n + '</td><td class="n">' + (d.perWeek ? d.perWeek.toFixed(1) + '개/주' : '–') + '</td><td class="n">' + (d.hidden ? '<span style="color:var(--muted)">비공개</span>' : fmtK(d.like)) + '</td><td class="n">' + fmtK(d.reelV) + '</td><td class="n">' + (d.hidden ? '–' : pct(d.cr)) + '</td><td class="n">' + pct0(d.reels) + '</td></tr>').join('') +
       '</tbody></table></div>' + secClose;
     // 팔로워로 보정한 비교
     const hasFol = data.some(d => d.fol);
     // 팔로워 자료가 없으면 섹션을 숨기고(자료가 들어오면 그대로 나옴) 준비 안내는 종 알림으로
     if (hasFol) html += secOpen('팔로워 규모를 감안하면', '팔로워 수가 달라도 견줄 수 있게 팔로워 한 명당으로 나눴어요') + (hasFol ?
       '<div class="tw"><table class="tbl"><thead><tr><th>계정</th><th class="n">팔로워</th><th class="n" title="(좋아요+댓글) ÷ 게시일 팔로워, 게시물별 중간값">팔로워당 반응</th><th class="n">최근 30일 팔로워</th></tr></thead><tbody>' +
-      data.map(d => '<tr' + (d.ch === '인스타그램' ? ' class="on"' : '') + '><td>' + badge(d.ch, 1) + '</td><td class="n">' + (d.fol ? fmt(d.fol) + '명' : '–') + '</td><td class="n">' + (d.hidden ? '<span class="mu">좋아요 비공개</span>' : pct(d.erF)) + '</td><td class="n">' + (d.gr ? '<span class="' + (d.gr.d > 0 ? 'up' : d.gr.d < 0 ? 'down' : 'flat') + '">' + sgn(d.gr.d) + fmt(d.gr.d) + '명 (' + sgn(d.gr.r) + (Math.abs(d.gr.r) * 100).toFixed(1) + '%)</span>' + (d.gr.days < 28 ? ' <span class="mu">' + d.gr.days + '일치</span>' : '') : '–') + '</td></tr>').join('') +
+      data.map(d => '<tr' + (d.ch === '인스타그램' ? ' class="on"' : '') + '><td>' + badge(d.ch, 'chip') + '</td><td class="n">' + (d.fol ? fmt(d.fol) + '명' : '–') + '</td><td class="n">' + (d.hidden ? '<span class="mu">좋아요 비공개</span>' : pct(d.erF)) + '</td><td class="n">' + (d.gr ? '<span class="' + (d.gr.d > 0 ? 'up' : d.gr.d < 0 ? 'down' : 'flat') + '">' + sgn(d.gr.d) + fmt(d.gr.d) + '명 (' + sgn(d.gr.r) + (Math.abs(d.gr.r) * 100).toFixed(1) + '%)</span>' + (d.gr.days < 28 ? ' <span class="mu">' + d.gr.days + '일치</span>' : '') : '–') + '</td></tr>').join('') +
       '</tbody></table></div><p class="note">팔로워당 반응 = 게시물 하나의 (좋아요 + 댓글) ÷ 그날 팔로워 수, 게시물별 중간값 · 팔로워가 많은 계정일수록 이 값이 낮게 나오는 게 보통이에요</p>' :
       '<div class="wait">타 대학 팔로워 수는 매일 스냅샷 시트 「타대학 일별」 탭에 쌓이고 있어요. 보드로 가져오는 업데이트를 배포하면 팔로워당 반응과 팔로워 증가가 여기에 나와요.</div>') + secClose;
     // 반응 점유율 vs 게시 점유율
@@ -3234,7 +3235,7 @@
     opp.sort((a, b) => b.idx - a.idx);
     html += secOpen('타 대학에서 잘 되는 분류', '계정별 평소 좋아요 대비 중간값 · 게시물 3개 이상인 분류만') +
       '<div class="tw"><table class="tbl bcat"><thead><tr><th>계정</th><th>1위</th><th>2위</th><th>3위</th></tr></thead><tbody>' +
-      data.map(d => { if (d.hidden) return '<tr><td>' + badge(d.ch, 1) + '</td><td colspan="3" style="color:var(--muted)">좋아요 비공개 · 비교 제외</td></tr>'; const t = d.cats.filter(c => c.n >= MIN_N && c.idx != null).sort((a, b) => b.idx - a.idx).slice(0, 3); return '<tr><td>' + badge(d.ch, 1) + '</td>' + [0, 1, 2].map(i => '<td>' + (t[i] ? esc(t[i].k) + ' <b class="' + xCls(t[i].idx) + '">' + vsP(t[i].idx) + '</b> <span style="color:var(--muted)">' + t[i].n + '개</span>' : '–') + '</td>').join('') + '</tr>'; }).join('') +
+      data.map(d => { if (d.hidden) return '<tr><td>' + badge(d.ch, 'chip') + '</td><td colspan="3" style="color:var(--muted)">좋아요 비공개 · 비교 제외</td></tr>'; const t = d.cats.filter(c => c.n >= MIN_N && c.idx != null).sort((a, b) => b.idx - a.idx).slice(0, 3); return '<tr><td>' + badge(d.ch, 'chip') + '</td>' + [0, 1, 2].map(i => '<td>' + (t[i] ? esc(t[i].k) + ' <b class="' + xCls(t[i].idx) + '">' + vsP(t[i].idx) + '</b> <span style="color:var(--muted)">' + t[i].n + '개</span>' : '–') + '</td>').join('') + '</tr>'; }).join('') +
       '</tbody></table></div>' +
       // 따라 해 볼 분류: 기회 하나에 한 줄 + 게시 비중 막대 2개(그 계정 · 우리)
       (opp.length ? '<div class="callout"><b>따라 해 볼 분류</b><small>우리는 이 분류를 덜 올리거나 성과가 평소 이하예요</small>' + opp.slice(0, 3).map(o => '<div class="op-r"><span>' + chName(o.ch) + ' · ' + esc(o.k) + '</span><b class="num up">' + vsTxt(o.idx) + '</b></div>' +
