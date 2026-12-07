@@ -70,6 +70,7 @@ Apps Script (gas/Code.gs, 스냅샷 시트에 연결)  ──시간 트리거─
 - `UrlFetchApp`처럼 새 권한을 쓰는 코드는 처음 `clasp push`한 뒤 바로 편집기에서 실행해(메타는 `backfillMeta`) 외부 요청 권한을 승인해야 08:00 트리거가 멈추지 않아요(`수집·기록.md` 메타 광고 API).
 - `build.sh`가 `src/ana.js`를 `gas/Ana.gs`로 복사하므로 Ana.gs는 직접 고치지 말고, ana.js를 고치면 보드 push와 clasp 배포를 둘 다 해요.
 - **화면 점검은 `bash build.sh preview` 뒤에**: `node "_도구/화면점검/check.mjs" board`(최상위에서 실행)는 `.preview`(샘플 데이터)를 보므로 `build.sh`만 돌리면 옛 화면을 점검함.
+- **숫자 대조도 커밋 전에**(2026-12-08 「수치 안맞지 않아??」): 숫자 계산(`app.js`·`gas/Code.gs`)을 고쳤으면 preview 뒤 `node "_도구/화면점검/수치대조.mjs"`(최상위에서) — 실데이터로 「이번 주 한눈에」 칸과 서버 「광고 뺀 합계」를 다시 계산해 맞춰 봄. 「다름」이 있으면 커밋하지 않는다.
 - `version.txt`도 커밋한다(새 버전 자동 새로고침). `fc.json`(업로드 전 예상)은 게시 주소를 기록하거나 목요일 자동 실행이 실제값을 채우면 다시 만들고 빌드·push한다(`perl "_도구/scripts/예상기록_보드.pl"`, 최상위에서).
 
 ## 데이터·시트에서 꼭 지킬 것 (세부 `스냅샷 시트 탭.md`·`수집·기록.md`)
