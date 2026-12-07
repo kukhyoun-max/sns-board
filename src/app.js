@@ -182,8 +182,9 @@
     const lines = String(s || '').split(/[⠀ㅤᅟ]|\n+|\s{3,}| - - /).map(x => x.replace(/[|｜【】\[\]#]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean);
     return lines[0] || '(캡션 없음)';
   }
-  function badge(ch) {
-    if (LOGO[ch]) return '<span class="chl">' + lg(ch) + (ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
+  // named(2026-12-07 「로고 옆에 타이틀이 있어야지」): 카드·표 머리는 로고 + 이름. 게시물 줄(line)은 짧게 로고만(hong은 늘 이름)
+  function badge(ch, named) {
+    if (LOGO[ch]) return '<span class="chl">' + lg(ch) + (named || ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
     return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(chName(ch)) + '</span>'; }
   // 콘텐츠 표기: [채널] 유형 · 제목
   const TYPE_SHORT = { '릴스/영상': '릴스', '1분 이하': '쇼츠', '1~3분': '1~3분', '3~10분': '3~10분', '10분 초과': '10분 초과', '캐러셀': '캐러셀', '이미지': '이미지', '릴스': '릴스', '스토리': '스토리' };
@@ -598,7 +599,7 @@
     const multi = chs.length > 1;
     let head, rows;
     if (multi) {
-      head = '<th>연도</th>' + chs.map(c => '<th class="n">' + badge(c) + ' 게시</th><th class="n">게시물당 좋아요</th>').join('');
+      head = '<th>연도</th>' + chs.map(c => '<th class="n">' + badge(c, 1) + ' 게시</th><th class="n">게시물당 좋아요</th>').join('');
       rows = yrs.map(y => '<tr><td>' + yl(y) + '</td>' + chs.map(c => { const a = L.filter(it => it.c === c && it.d.slice(0, 4) === y); return '<td class="n">' + (a.length || '<span class="mu">–</span>') + '</td><td class="n">' + (a.length ? fmtK(med(a, 1)) : '<span class="mu">–</span>') + '</td>'; }).join('') + '</tr>');
     } else {
       const ig = chs[0] === '인스타그램';
@@ -652,7 +653,7 @@
         const ft = groupBy(L.filter(it => it.r > 0), 't').map(r => ({ k: r.k, n: r.n, rv: median(r.arr.map(it => it.r)) })).filter(r => r.n >= 5 && r.rv > 0).sort((a, b) => b.rv - a.rv);
         if (ft.length >= 2) foot = '<div class="wk-f" title="캐러셀은 슬라이드를 넘길 때마다 조회가 다시 세져서 조회 대신 도달로 견줘요">도달 중간값 ' + ft.map(r => esc(fmtType(r.k)) + ' <b class="num">' + fmtK(r.rv) + '명</b>').join(' · ') + '</div>';
       }
-      R.push('<div class="bc-b ins-c"><div class="ins-h">' + badge(ch) + '</div>' + (g.length ? g.map(cell).join('') : '<p class="mu">한 분류에 ' + MIN_N + '개 이상 모인 게 없어요</p>') + foot + '</div>');
+      R.push('<div class="bc-b ins-c"><div class="ins-h">' + badge(ch, 1) + '</div>' + (g.length ? g.map(cell).join('') : '<p class="mu">한 분류에 ' + MIN_N + '개 이상 모인 게 없어요</p>') + foot + '</div>');
     });
     return R.length ? R.join('') : '<p class="mu">최근 3달 게시물이 없어요.</p>';
   }
@@ -1121,9 +1122,9 @@
     let h = '<section class="sec" id="wkSec"><div class="sh"><div><h2>' + (chs.length > 1 ? '채널별 증가' : '이번 주 증가') + '</h2><p>' + md2(p.d0) + ' → ' + md2(p.d1) + ' 늘어난 ' + MN[m] + ' · ' + adWord() + (chs.some(c => staleAt(c, D.dates.length - 1)) ? ' · 자료 멈춤 ' + chs.filter(c => staleAt(c, D.dates.length - 1)).map(chName).join('·') + ' 제외' : '') + '</p></div><div class="seg" id="wkBy" aria-label="볼 지표">' + wkMs(chs).map(x => '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (m === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div>';
     if (chs.length > 1) {
       // 우리 채널 합계는 맨 위 핵심 숫자에 있으니 채널 카드만
-      h += '<div class="wk-grid"><div class="wk-row">' + chs.map(ch => wkCard(badge(ch), [ch], chColor(ch), chFoot(ch))).join('') + '</div></div>';
+      h += '<div class="wk-grid"><div class="wk-row">' + chs.map(ch => wkCard(badge(ch, 1), [ch], chColor(ch), chFoot(ch))).join('') + '</div></div>';
     } else {
-      h += '<div class="wk-grid one">' + wkCard(badge(chs[0]), chs, chColor(chs[0]), chFoot(chs[0]) + ' · <span title="최근 30일 · 올린 지 ' + AGE_MIN + '일 지난 게시물">히트 <b>' + hits.length + '</b>/' + c30.length + '개</span>', true) + '</div>';
+      h += '<div class="wk-grid one">' + wkCard(badge(chs[0], 1), chs, chColor(chs[0]), chFoot(chs[0]) + ' · <span title="최근 30일 · 올린 지 ' + AGE_MIN + '일 지난 게시물">히트 <b>' + hits.length + '</b>/' + c30.length + '개</span>', true) + '</div>';
     }
     h += dailyHtml(chs);
     const mv = it => (m ? val(it, m) : mainVal(it)) || 0, nw = p.nw.slice().sort((a, b) => mv(b) - mv(a));
@@ -1273,7 +1274,7 @@
     const LASTW = { day: '어제', week: '지난주', month: '지난달', quarter: '지난 분기', year: '작년' }[u], PREVW = { day: '전날', week: '전주', month: '전달', quarter: '전 분기', year: '전년' }[u];
     M.forEach((s, i) => {
       const d = s.last != null && s.prev ? (s.last - s.prev) / Math.abs(s.prev) : null;
-      const head = s.kind === 'own' ? badge(s.ch) : '<b class="tr-l">' + esc(s.label) + '</b>';
+      const head = s.kind === 'own' ? badge(s.ch, 1) : '<b class="tr-l">' + esc(s.label) + '</b>';
       const empty = s.series.every(x => x.data.every(v => v == null));
       // 카드 설명은 한 줄: 「게시물당 조회 · 지난달 · 전달 대비」 — 긴 설명은 마우스 올림
       const cap = empty ? '이 채널은 ' + mName.replace('게시물당 ', '') + ' 데이터 없음' : s.kind === 'all' ? (trMetricP(s) === 'ratio' && TR.m !== 'ratio' ? '<span title="채널마다 조회 규모가 달라 평소 대비로 합쳐요">평소 대비로 바꿔 합침</span>' : TR_SUM.includes(TR.m) ? '세 채널 합계' : '세 채널 합쳐서') + ' · ' + LASTW
@@ -1336,7 +1337,7 @@
     const firstB = D.items.filter(it => isBench(it.c)).map(it => it.d).sort()[0];
     const blk = (ttl, key, f, why) => {
       const mx = Math.max(...R.map(r => r[key] || 0)) || 1;
-      return '<div class="bc-b"><h3>' + ttl + '</h3>' + R.map(r => '<div class="bc-r' + (r.ch === '인스타그램' ? ' ours' : '') + '"><span class="bc-n">' + badge(r.ch) + '</span>' +
+      return '<div class="bc-b"><h3>' + ttl + '</h3>' + R.map(r => '<div class="bc-r' + (r.ch === '인스타그램' ? ' ours' : '') + '"><span class="bc-n">' + badge(r.ch, 1) + '</span>' +
         '<span class="bc-t">' + (r[key] == null ? '' : '<i style="width:' + Math.max(2, r[key] / mx * 100) + '%;background:' + chColor(r.ch) + '"></i>') + '</span>' +
         '<span class="bc-v num">' + (r[key] == null ? '<span class="mu">' + why(r) + '</span>' : f(r)) + '</span></div>').join('') + '</div>';
     };
@@ -2137,7 +2138,7 @@
     COS.L = Dt.reduce((a, x) => a.concat(x.A, x.young), []).sort((a, b) => (mainVal(b) || 0) - (mainVal(a) || 0));
     const cards = Dt.map(x => { const med = X => median(X.map(it => coVal(it, m)).filter(v => v != null)), a = med(x.A), b = med(x.B), mx = Math.max(a || 0, b || 0) || 1, few = x.A.length < MIN_N, r = m === 'v' ? x.rel : a != null && b ? a / b : null;
       const row = (lab, n, v, col) => '<div class="ins-r co-r"><span class="ins-n"><b>' + lab + '</b> <small class="num">' + n + '개</small></span><span class="bc-t"><i style="width:' + (v == null ? 0 : Math.max(2, v / mx * 100)).toFixed(1) + '%;background:' + col + '"></i></span><b class="num ins-v">' + (v == null ? '–' : F(v)) + '</b></div>';
-      return '<div class="bc-b ins-c"><div class="co-h">' + badge(x.ch) + '<span>' + (x.ch === 'hong._.video' ? '홍비디오가 올림' : '공식 계정이 올림') + '</span>' + (few ? '<b class="mu">게시물 적음</b>' : r == null ? '' : '<b class="num ' + (r >= 1.15 ? 'up' : r <= 0.85 ? 'down' : 'mu') + '">단독의 ' + r.toFixed(1) + '배</b>') + '</div>' +
+      return '<div class="bc-b ins-c"><div class="co-h">' + badge(x.ch, 1) + '<span>' + (x.ch === 'hong._.video' ? '홍비디오가 올림' : '공식 계정이 올림') + '</span>' + (few ? '<b class="mu">게시물 적음</b>' : r == null ? '' : '<b class="num ' + (r >= 1.15 ? 'up' : r <= 0.85 ? 'down' : 'mu') + '">단독의 ' + r.toFixed(1) + '배</b>') + '</div>' +
         row('공동작업', x.A.length, a, chColor(x.ch)) + row('단독', x.B.length, b, css('--muted')) + (x.young.length ? '<div class="wk-f">조회 모으는 중 ' + x.young.length + '개는 비교에서 뺐어요</div>' : '') + '</div>'; }).join('');
     return '<div class="seg" id="coBy" role="group" aria-label="볼 지표">' + CO_M.map(x => '<button type="button" data-m="' + x[0] + '" aria-pressed="' + (m === x[0]) + '">' + x[1] + '</button>').join('') + '</div><div class="hm-rx hm-stack co-st">' + cards + '</div>' +
       '<p class="note">조회의 배수는 앞뒤 90일 단독 게시물과 견준 값 · 잘 될 만한 영상을 골랐을 수 있고 조회는 두 계정 합산이라 공동작업만의 효과로 단정하지 않아요</p>' +
@@ -2255,7 +2256,7 @@
       const all = D.items.filter(it => it.c === c && it.t !== '스토리' && !it.ad && !it.hid && it.d >= from), ai = all.filter(it => it.ai), R = all.filter(it => it.d <= ripe && ratio(it) != null), from0 = addDays(from, -90), O = D.items.filter(it => it.c === c && it.t !== '스토리' && !it.ad && !it.hid && !it.ai && it.d >= from0 && it.d <= ripe && ratio(it) != null);
       const grp = [['클로드 제작', R.filter(it => it.ai === '제작'), chColor(c)], ['클로드 커버', R.filter(it => it.ai === '커버'), chColor(c) + '99'], ['그 밖', O, css('--muted')]].filter(x => x[1].length).map(x => x.concat(median(x[1].map(ratio))));
       const mx = Math.max(1, ...grp.map(x => x[3])), young = ai.filter(it => it.d > ripe).length, amb = ai.filter(it => it.p === '홍보대사').length;
-      return '<div class="bc-b ins-c"><div class="co-h">' + badge(c) + '<span>' + all.length + '개 중 ' + ai.length + '개</span><b class="num mu">' + pct0(all.length ? ai.length / all.length : null) + '</b></div>' +
+      return '<div class="bc-b ins-c"><div class="co-h">' + badge(c, 1) + '<span>' + all.length + '개 중 ' + ai.length + '개</span><b class="num mu">' + pct0(all.length ? ai.length / all.length : null) + '</b></div>' +
         grp.map(x => '<div class="ins-r co-r"><span class="ins-n"><b>' + x[0] + '</b> <small class="num">' + x[1].length + '개</small></span><span class="bc-t"><i style="width:' + Math.max(2, x[3] / mx * 100).toFixed(1) + '%;background:' + x[2] + '"></i></span><b class="num ins-v' + (x[1].length < MIN_N ? ' mu' : '') + '">' + vsP(x[3]) + '</b></div>').join('') +
         '<div class="wk-f">' + [amb ? '제작 주체가 홍보대사인 게시물 ' + amb + '개' : '', young ? '조회 모으는 중 ' + young + '개는 비교에서 뺐어요' : '', grp.some(x => x[1].length < MIN_N) ? MIN_N + '개 미만은 참고용이에요' : ''].filter(Boolean).join(' · ') + '</div></div>';
     }).join('');
@@ -3205,7 +3206,7 @@
     // 팔로워 자료가 없으면 섹션을 숨기고(자료가 들어오면 그대로 나옴) 준비 안내는 종 알림으로
     if (hasFol) html += secOpen('팔로워 규모를 감안하면', '팔로워 수가 달라도 견줄 수 있게 팔로워 한 명당으로 나눴어요') + (hasFol ?
       '<div class="tw"><table class="tbl"><thead><tr><th>계정</th><th class="n">팔로워</th><th class="n" title="(좋아요+댓글) ÷ 게시일 팔로워, 게시물별 중간값">팔로워당 반응</th><th class="n">최근 30일 팔로워</th></tr></thead><tbody>' +
-      data.map(d => '<tr' + (d.ch === '인스타그램' ? ' class="on"' : '') + '><td>' + badge(d.ch) + '</td><td class="n">' + (d.fol ? fmt(d.fol) + '명' : '–') + '</td><td class="n">' + (d.hidden ? '<span class="mu">좋아요 비공개</span>' : pct(d.erF)) + '</td><td class="n">' + (d.gr ? '<span class="' + (d.gr.d > 0 ? 'up' : d.gr.d < 0 ? 'down' : 'flat') + '">' + sgn(d.gr.d) + fmt(d.gr.d) + '명 (' + sgn(d.gr.r) + (Math.abs(d.gr.r) * 100).toFixed(1) + '%)</span>' + (d.gr.days < 28 ? ' <span class="mu">' + d.gr.days + '일치</span>' : '') : '–') + '</td></tr>').join('') +
+      data.map(d => '<tr' + (d.ch === '인스타그램' ? ' class="on"' : '') + '><td>' + badge(d.ch, 1) + '</td><td class="n">' + (d.fol ? fmt(d.fol) + '명' : '–') + '</td><td class="n">' + (d.hidden ? '<span class="mu">좋아요 비공개</span>' : pct(d.erF)) + '</td><td class="n">' + (d.gr ? '<span class="' + (d.gr.d > 0 ? 'up' : d.gr.d < 0 ? 'down' : 'flat') + '">' + sgn(d.gr.d) + fmt(d.gr.d) + '명 (' + sgn(d.gr.r) + (Math.abs(d.gr.r) * 100).toFixed(1) + '%)</span>' + (d.gr.days < 28 ? ' <span class="mu">' + d.gr.days + '일치</span>' : '') : '–') + '</td></tr>').join('') +
       '</tbody></table></div><p class="note">팔로워당 반응 = 게시물 하나의 (좋아요 + 댓글) ÷ 그날 팔로워 수, 게시물별 중간값 · 팔로워가 많은 계정일수록 이 값이 낮게 나오는 게 보통이에요</p>' :
       '<div class="wait">타 대학 팔로워 수는 매일 스냅샷 시트 「타대학 일별」 탭에 쌓이고 있어요. 보드로 가져오는 업데이트를 배포하면 팔로워당 반응과 팔로워 증가가 여기에 나와요.</div>') + secClose;
     // 반응 점유율 vs 게시 점유율
@@ -3233,7 +3234,7 @@
     opp.sort((a, b) => b.idx - a.idx);
     html += secOpen('타 대학에서 잘 되는 분류', '계정별 평소 좋아요 대비 중간값 · 게시물 3개 이상인 분류만') +
       '<div class="tw"><table class="tbl bcat"><thead><tr><th>계정</th><th>1위</th><th>2위</th><th>3위</th></tr></thead><tbody>' +
-      data.map(d => { if (d.hidden) return '<tr><td>' + badge(d.ch) + '</td><td colspan="3" style="color:var(--muted)">좋아요 비공개 · 비교 제외</td></tr>'; const t = d.cats.filter(c => c.n >= MIN_N && c.idx != null).sort((a, b) => b.idx - a.idx).slice(0, 3); return '<tr><td>' + badge(d.ch) + '</td>' + [0, 1, 2].map(i => '<td>' + (t[i] ? esc(t[i].k) + ' <b class="' + xCls(t[i].idx) + '">' + vsP(t[i].idx) + '</b> <span style="color:var(--muted)">' + t[i].n + '개</span>' : '–') + '</td>').join('') + '</tr>'; }).join('') +
+      data.map(d => { if (d.hidden) return '<tr><td>' + badge(d.ch, 1) + '</td><td colspan="3" style="color:var(--muted)">좋아요 비공개 · 비교 제외</td></tr>'; const t = d.cats.filter(c => c.n >= MIN_N && c.idx != null).sort((a, b) => b.idx - a.idx).slice(0, 3); return '<tr><td>' + badge(d.ch, 1) + '</td>' + [0, 1, 2].map(i => '<td>' + (t[i] ? esc(t[i].k) + ' <b class="' + xCls(t[i].idx) + '">' + vsP(t[i].idx) + '</b> <span style="color:var(--muted)">' + t[i].n + '개</span>' : '–') + '</td>').join('') + '</tr>'; }).join('') +
       '</tbody></table></div>' +
       // 따라 해 볼 분류: 기회 하나에 한 줄 + 게시 비중 막대 2개(그 계정 · 우리)
       (opp.length ? '<div class="callout"><b>따라 해 볼 분류</b><small>우리는 이 분류를 덜 올리거나 성과가 평소 이하예요</small>' + opp.slice(0, 3).map(o => '<div class="op-r"><span>' + chName(o.ch) + ' · ' + esc(o.k) + '</span><b class="num up">' + vsTxt(o.idx) + '</b></div>' +
