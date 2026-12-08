@@ -4389,11 +4389,19 @@
     const pool = (d.posts || []).filter(p => p.at.slice(0, 10) === d.today), words = t => (String(t).match(/[가-힣A-Za-z0-9]{2,}/g) || []);
     // 스토리(2026-11-11 「밑에꺼가 올라갔고 위에꺼는 아직」): 스토리는 캡션이 없어 일정 순서대로 채우면 09:10 일정이 09:40 일정 대신 「게시 완료」가 됨
     // → 일정 시각([5] HH:mm)과 올린 시각이 가까운 것끼리 짝(시각 없는 일정은 맨 뒤, 그다음 일정 순서). 스토리 시각은 「9:43」처럼 앞 0이 없음
+    // 2026-12-08 「안올렸는데?」: 09:10 스토리 일정 둘에 11:05·18:02 다른 스토리가 붙어 둘 다 「게시 완료」 → ① 캘린더 설명 「게시 완료」 줄([6], 진행현황판과 같은 기준)이 있으면 그걸로 완료
+    // ② 짝은 같은 계정(일정 「hong」이면 hong._.video, 아니면 공식)·일정 시각 1시간 전~3시간 뒤 스토리만(시각 없는 일정은 그대로)
     const ST = d.story || [], mn = s => { const r = /^(\d{1,2}):(\d\d)/.exec(String(s || '').trim()); return r ? +r[1] * 60 + +r[2] : null; }, SL = [], PR = [];
-    PL.forEach((q, qi) => { if (q.x[0] === d.today) q.ks.forEach((k, j) => { if (/스토리/.test(k)) SL.push({ q, j, t: mn(q.x[5]), o: qi }); }); });
-    SL.forEach((s, si) => ST.forEach((st, ti) => { const a = mn(st.at); PR.push([s.t == null || a == null ? 1e4 + s.o : Math.abs(a - s.t), si, ti]); }));
+    // 설명으로 완료된 일정도 짝 맞추기에 넣고 먼저 고름(그 스토리를 다른 일정이 가져가지 않게)
+    PL.forEach(q => { if (q.x[6] === 1) { q.pre = 1; q.ks.forEach((k, j) => { q.ok[j] = 1; }); } });
+    PL.forEach((q, qi) => { if (q.x[0] === d.today && !q.hold) q.ks.forEach((k, j) => { if (/스토리/.test(k)) SL.push({ q, j, t: mn(q.x[5]), o: qi, c: /hong|홍/.test(k) ? 'hong._.video' : '인스타그램' }); }); });
+    SL.forEach((s, si) => ST.forEach((st, ti) => {
+      const a = mn(st.at); if (st.ch && st.ch !== s.c) return;
+      if (s.t != null && a != null && (a < s.t - 60 || a > s.t + 180)) return;
+      PR.push([s.t == null || a == null ? 1e4 + s.o : Math.abs(a - s.t), si, ti, s.q.pre ? 0 : 1]);
+    }));
     const usedS = {}, usedT = {};
-    PR.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).forEach(([, si, ti]) => {
+    PR.sort((a, b) => a[3] - b[3] || a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).forEach(([, si, ti]) => {
       if (usedS[si] || usedT[ti]) return; usedS[si] = usedT[ti] = 1; SL[si].q.lk[SL[si].j] = ST[ti].u; SL[si].q.ok[SL[si].j] = 1;
     });
     [true, false].forEach(strict => PL.forEach(q => {

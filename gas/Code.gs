@@ -6900,6 +6900,11 @@ function planFc_(desc) {
   const m = t.match(/^\s*예상\s*:\s*(?:조회\s*)?([^\n]+)/m);
   return m ? m[1].trim().slice(0, 30) : '';
 }
+// 캘린더 설명 첫머리 줄이 「게시 완료」면 1(2026-12-08, 진행현황판과 같은 기준). 스토리는 캡션이 없어 시각만으로 짝지으면 다른 스토리가 붙음
+function planDone_(desc) {
+  const t = String(desc || '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, ' ');
+  return /^\s*게시 완료/m.test(t) ? 1 : 0;
+}
 function partToday_(ss) {
   const tm = {}, t0 = Date.now(); let tt = t0; const tick = k => { const x = Date.now(); tm[k] = x - tt; tt = x; }; igxCalls_ = 0; igxUse_ = 0; // 단계별 시간(ms) — 어디가 느린지 보려고(2026-11-07)
   const LV = livePosts_(120), now = new Date(), today = LV.today, notes = LV.notes.slice(), posts = LV.posts; // 2분 안에 받은 값이면 다시 받지 않음(보드는 2분 넘은 값만 새로 요청)
@@ -6949,7 +6954,7 @@ function partToday_(ss) {
   try {
     const cal = CalendarApp.getCalendarsByName(PLAN_CAL)[0];
     if (cal) plan = cal.getEvents(new Date(today + 'T00:00:00+09:00'), new Date(shiftDate_(today, 8) + 'T00:00:00+09:00'))
-      .slice(0, 12).map(e => [Utilities.formatDate(e.getStartTime(), TZ, 'yyyy-MM-dd'), String(e.getTitle()).slice(0, 80), planFolder_(e.getDescription()), planFc_(e.getDescription()), '', e.isAllDayEvent() ? '' : Utilities.formatDate(e.getStartTime(), TZ, 'HH:mm')]); // [5] 시각 = 스토리 짝짓기(2026-11-11)
+      .slice(0, 12).map(e => [Utilities.formatDate(e.getStartTime(), TZ, 'yyyy-MM-dd'), String(e.getTitle()).slice(0, 80), planFolder_(e.getDescription()), planFc_(e.getDescription()), '', e.isAllDayEvent() ? '' : Utilities.formatDate(e.getStartTime(), TZ, 'HH:mm'), planDone_(e.getDescription())]); // [5] 시각 = 스토리 짝짓기(2026-11-11) · [6] 설명 「게시 완료」 줄 = 1(2026-12-08)
     // 미리보기(2026-11-08 「여기도 미리보기 이미지」): 업로드 폴더의 cover → 첫 이미지 → 영상 썸네일을 작은 data URI로 [4]에. 드라이브 주소는 로그인 없이 안 보여서 서버에서 받음
     plan.forEach(x => { x[4] = planThumb_(x[2]); });
   } catch (e) { notes.push('게시 예정 확인 실패'); }
