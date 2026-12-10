@@ -5485,10 +5485,12 @@
       ]);
       $('st1').textContent = md2(B.end) + ' 기준'; $('st1').title = '네이버 블로그 통계 ' + mdLabel(B.end) + '까지'; $('st2').textContent = '매일 8시 45분 수집'; $('st2').title = '';
       const rk = p => { const m = /(\d+)/.exec(p.rk || ''); return m ? +m[1] : null; };
+      // 썸네일(2026-12-10 「블로그에는 썸네일을 추가 못시켜?」): 요약 JSON의 img(공식 RSS 대표 사진), 없으면 빈 칸
+      const bth = p => '<span class="hm-th" style="--c:#03C75A" aria-hidden="true">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' + IMG_ERR + '>' : '') + '</span>';
       const posts = B.posts.map(p => {
         const r = rk(p), when = whenTxt(p.d);
         const m = (p.own ? '' : '<b class="hm-who">홍보단 글</b> · ') + wdDay(p.d) + (p.kw ? ' · 「' + esc(p.kw) + '」 ' + (r ? '<b class="num ' + (r <= 3 ? 'up' : r <= 10 ? '' : 'down') + '">' + r + '위</b>' : '순위 확인 전') : '');
-        return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', t: esc(p.t), v: '조회 ' + fmt(p.v), m, r: p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7), tip: '게시 ' + when + ' · 최근 7일 조회 ' + fmt(p.v7) + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
+        return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', thumb: bth(p), t: esc(p.t), v: '조회 ' + fmt(p.v), m, r: p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7), tip: '게시 ' + when + ' · 최근 7일 조회 ' + fmt(p.v7) + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
       }).join('');
       const src = pbars(B.src28.map(r => [r[0], r[1], n28 ? r[1] / n28 : 0, '조회 ' + fmt(r[1]), BLOGO[r[0]] ? blg(r[0], BLOGO[r[0]]) : '']));
       const kws = pbars(B.kwTop.map(r => [r[0], r[1], B.kwTop[0][1] ? r[1] / B.kwTop[0][1] : 0, '조회 ' + fmt(r[1])])).replace(/<b class="num">[^<]*<\/b>/g, '');
