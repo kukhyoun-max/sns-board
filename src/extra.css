@@ -1542,3 +1542,5 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .bl-sb:hover { color: var(--fg); }
 .bl-sort { margin: 4px 0 8px; } .bl-sort[hidden] { display: none; }
 .bl-sort .seg button { min-height: 36px; }
+/* 게시물 줄 로고와 형식 글자 사이(2026-12-10 「로고랑 텍스트 살짝 띄우면」): 로고만 있는 칸은 .chl .lgo:last-child가 여백 0이라 붙어 보였음 */
+.ln > .chl { flex: none; margin-right: 6px; }
