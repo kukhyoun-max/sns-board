@@ -1638,7 +1638,7 @@ function doGet(e) {
       if (json && part === 'pair' && json.indexOf('"rows":[]') >= 0) json = null; // 빈 응답은 캐시로 쓰지 않음(처음 값을 넣기 전에 끊긴 경우)
       if (json && part === 'today' && e.parameter.fresh) { try { if (Date.now() - Number(JSON.parse(json).ts || 0) > 2 * 60 * 1000) json = null; } catch (err) { json = null; } }
       if (!json) {
-        try { json = JSON.stringify(buildPart_(part, e)); if (part !== 'yc' && part !== 'ma' && part !== 'sm' && (!isRecording_() || part === 'today') && !(part === 'pair' && json.indexOf('"rows":[]') >= 0)) { try { cachePut_(json, pre, part === 'today' ? TODAY_TTL : 0); } catch (err) {} } }
+        try { json = JSON.stringify(buildPart_(part, e)); if (part !== 'yc' && part !== 'ma' && part !== 'sm' && (!isRecording_() || part === 'today' || part === 'mt') && !(part === 'pair' && json.indexOf('"rows":[]') >= 0) && !(part === 'mt' && json.indexOf('"error"') >= 0)) { try { cachePut_(json, pre, part === 'today' || part === 'mt' ? TODAY_TTL : 0); } catch (err) {} } }
         catch (err) { json = JSON.stringify({ error: '분석 데이터를 만들지 못했어요: ' + String(err && err.message || err) }); }
       }
     }
@@ -6534,7 +6534,7 @@ function nightExtra_(jj, work) {
 //       | yv&v=<영상 ID>(그 영상의 시청 지속 곡선·검색어). 기본 응답(약 1MB)에 넣지 않아 첫 화면이 느려지지 않음
 //  · JSONP 콜백은 __sbData 또는 __sbP + 숫자(동시에 여러 개 부를 수 있게). 캐시는 part마다 따로, 매일 기록 때 비움
 const PART_CB = /^__sbP\d{1,6}$/;
-const PART_TABS = { yt: 1, ig: 1, yv: 1, today: 1, ytb: 1, hreel: 1, yc: 1, ma: 1, sm: 1, pair: 1, blog: 1 };
+const PART_TABS = { yt: 1, ig: 1, yv: 1, today: 1, ytb: 1, hreel: 1, yc: 1, ma: 1, sm: 1, pair: 1, blog: 1, mt: 1 };
 function buildPart_(part, e) {
   const ss = SpreadsheetApp.openById(SS_ID);
   if (part === 'yt') return partYt_(ss);
@@ -6547,6 +6547,7 @@ function buildPart_(part, e) {
   if (part === 'sm') return partSm_(ss);
   if (part === 'pair') return partPair_(ss);
   if (part === 'blog') return partBlog_();
+  if (part === 'mt') return partMetaToday_();
   if (part === 'yc') { const lg = ss.getSheetByName(LOG), ln = lg ? Math.min(40, lg.getLastRow() - 1) : 0; return { rows: partRows_(ss, YC_SHEET, 6).map(r => [String(r[0]), String(r[1]), String(r[2]), String(r[3]), partN_(r[4]), String(r[5])]), log: ln > 0 ? lg.getRange(lg.getLastRow() - ln + 1, 1, ln, 4).getDisplayValues().reverse().map(r => r.map(x => String(x).slice(0, 300))) : [], ts: Date.now() }; } // log = 실행 로그 최근 40줄(확인용 시트가 2시간마다라 늦을 때)
   return { error: 'part' };
 }
@@ -6745,6 +6746,53 @@ function hourlyFor_(ss, ids, keep) { // keep = 그래프에도 그리고 평소 
   Object.keys(pool).forEach(k => { const vs = Object.keys(pool[k]).map(id => pool[k][id]); if (vs.length >= 3) base[k] = briefMed_(vs); });
   Object.keys(hist).forEach(id => hist[id].sort((a, b) => a[0] - b[0]));
   return { hist: hist, base: base };
+}
+// ───────── 메타 광고 오늘(2026-12-11 담당자 「어제 수정했던 광고 현황판 반영해줘」 = 12-10 시안 「1시간마다 오늘 숫자 + 참여 광고 반응 기준」): ?part=mt ─────────
+// 매일 기록(meta 단계)은 어제까지만 받음 → 진행현황판이 1시간마다 이 조각을 받아 오늘 칸을 채움. 시트에는 쓰지 않음(캐시 20분, TODAY_TTL)
+// 참여 목표 캠페인은 반응(좋아요·댓글·공유·저장)을 동영상 재생이 섞인 post_engagement 대신 종류별로, 인스타·페이스북·연령·게재 위치·날짜별로도
+const MT_ENG = { like: 'post_reaction', comment: 'comment', share: 'post', save: 'onsite_conversion.post_save' };
+function partMetaToday_() {
+  let stage = '캠페인 목록';
+  try { return partMetaTodayRun_(s => { stage = s; }); } catch (e) { throw new Error(stage + ' — ' + e.message); }
+}
+function partMetaTodayRun_(at_) {
+  const conf = metaConf_();
+  if (!conf) return { error: 'META_TOKEN·META_ACCOUNT 없음' };
+  const now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), at = Utilities.formatDate(now, TZ, 'HH:mm');
+  const all = metaAll_(conf, '/campaigns', { fields: 'name,objective,effective_status', effective_status: '["ACTIVE"]', limit: 200 });
+  // 「활동 중」으로 남은 옛 캠페인이 많아 ID를 다 넣으면 주소 길이 한도에 걸림 → 최근 3일 안에 돈이 나간 캠페인만(ID 필터 없이 계정 단위로 물음)
+  at_('최근 3일'); const ran = {}; metaAll_(conf, '/insights', { level: 'campaign', time_range: JSON.stringify({ since: shiftDate_(today, -2), until: today }), fields: 'campaign_id,spend,impressions', limit: 500 }).forEach(r => { if (Number(r.spend) || Number(r.impressions)) ran[r.campaign_id] = 1; });
+  const camps = all.filter(c => ran[c.id]);
+  const out = { ts: now.getTime(), today: today, at: at, camps: [], warn: conf.warn };
+  if (!camps.length) return out;
+  const filt = ids => JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: ids }]);
+  const F = 'campaign_id,campaign_name,spend,impressions,inline_link_clicks,reach,actions';
+  const eng = r => { const o = {}; Object.keys(MT_ENG).forEach(k => { o[k] = metaAct_(r, MT_ENG[k]); }); o.n = o.like + o.comment + o.share + o.save; return o; };
+  const row = r => ({ spend: Math.round((Number(r.spend) || 0) * 100) / 100, imp: Number(r.impressions) || 0, clk: Number(r.inline_link_clicks) || 0, lpv: metaAct_(r, 'landing_page_view'), reach: Number(r.reach) || 0, eng: eng(r) });
+  at_('오늘'); const td = {}; metaAll_(conf, '/insights', { level: 'campaign', date_preset: 'today', fields: F, limit: 500 }).forEach(r => { td[r.campaign_id] = row(r); });
+  const engIds = camps.filter(c => /ENGAGEMENT|PAGE_LIKES/.test(c.objective || '')).map(c => c.id), ex = {};
+  if (engIds.length) {
+    const p = { level: 'campaign', filtering: filt(engIds), fields: F, limit: 500 };
+    const put = (id, k, v) => { (ex[id] = ex[id] || { all: null, plat: [], age: [], place: [], days: [], acts: {} })[k] = v; };
+    at_('전체 기간'); metaAll_(conf, '/insights', Object.assign({}, p, { date_preset: 'maximum' })).forEach(r => {
+      put(r.campaign_id, 'all', row(r));
+      const a = {}; (r.actions || []).forEach(x => { a[x.action_type] = Number(x.value) || 0; }); ex[r.campaign_id].acts = a; // 반응 종류 이름 확인용
+    });
+    [['plat', 'publisher_platform'], ['age', 'age'], ['place', 'publisher_platform,platform_position']].forEach(([k, b]) => {
+      at_('나눠 보기 ' + k);
+      metaAll_(conf, '/insights', Object.assign({}, p, { date_preset: 'maximum', breakdowns: b })).forEach(r => {
+        const key = k === 'age' ? String(r.age || '') : k === 'plat' ? String(r.publisher_platform || '') : String(r.publisher_platform || '') + '::' + String(r.platform_position || '');
+        const o = row(r); if (!ex[r.campaign_id]) put(r.campaign_id, 'all', null);
+        ex[r.campaign_id][k].push([key, o.spend, o.imp, o.clk, o.eng.n]);
+      });
+    });
+    at_('날짜별'); metaAll_(conf, '/insights', Object.assign({}, p, { time_increment: 1, time_range: JSON.stringify({ since: shiftDate_(today, -40), until: today }) })).forEach(r => {
+      const o = row(r); if (!ex[r.campaign_id]) put(r.campaign_id, 'all', null);
+      ex[r.campaign_id].days.push([r.date_start, o.spend, o.imp, o.clk, o.eng.n]);
+    });
+  }
+  out.camps = camps.map(c => Object.assign({ id: String(c.id), n: c.name, obj: c.objective || '', today: td[c.id] || null }, ex[c.id] || {}));
+  return out;
 }
 // ───────── 오늘 지금(2026-10-20): ?part=today ─────────
 // 어제·오늘 올린 게시물(인스타·hong·유튜브)의 지금 값과 계정 숫자를 API로 바로 받음. 8~24시엔 10분마다 todayWarm이 미리 만들어 둠(캐시 20분, TODAY_TTL)
