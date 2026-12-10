@@ -5473,6 +5473,7 @@
       drawBlog(B);
     });
   }
+  const BLS = { k: 'v', open: false }; // 블로그 새 글 정렬(기기에 저장 안 함, 탭을 다시 열면 그대로)
   function drawBlog(B) {
     {
       const up = (a, b) => a >= b ? 'up' : 'down';
@@ -5487,21 +5488,34 @@
       const rk = p => { const m = /(\d+)/.exec(p.rk || ''); return m ? +m[1] : null; };
       // 썸네일(2026-12-10 「블로그에는 썸네일을 추가 못시켜?」): 요약 JSON의 img(공식 RSS 대표 사진), 없으면 빈 칸
       const bth = p => '<span class="hm-th" style="--c:#03C75A" aria-hidden="true">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' + IMG_ERR + '>' : '') + '</span>';
-      const posts = B.posts.map(p => {
+      // 새 글 정렬 탭(2026-12-10 「누르면 여러 탭이 있고, 그 탭에 맞게 정렬」): 오른쪽 「○○ 순」을 누르면 탭이 펼쳐짐. 오른쪽 굵은 값 = 고른 기준의 값, 값 없는 글은 맨 아래
+      const BS = [['v', '조회 큰 순', p => p.v, p => '조회 ' + fmt(p.v)], ['v7', '최근 7일 큰 순', p => p.v7, p => '7일 ' + fmt(p.v7)], ['kv', '검색 유입 큰 순', p => p.kv, p => p.kv == null ? '–' : '검색어로 ' + fmt(p.kv)], ['rk', '노출 순위 순', p => rk(p), p => rk(p) ? rk(p) + '위' : '–'], ['d', '최신 순', p => p.d, p => '조회 ' + fmt(p.v)]];
+      const bsCur = () => BS.find(x => x[0] === BLS.k) || BS[0];
+      const postsHtml = () => { const c = bsCur(), asc = c[0] === 'rk', val = c[2];
+        return B.posts.slice().sort((a, b) => { const x = val(a), y = val(b); if (x == null || x === '') return y == null || y === '' ? 0 : 1; if (y == null || y === '') return -1; return asc ? x - y : x < y ? 1 : x > y ? -1 : 0; }).map(p => {
         const r = rk(p), when = whenTxt(p.d);
-        const m = (p.own ? '' : '<b class="hm-who">홍보단 글</b> · ') + wdDay(p.d) + (p.kw ? ' · 「' + esc(p.kw) + '」 ' + (r ? '<b class="num ' + (r <= 3 ? 'up' : r <= 10 ? '' : 'down') + '">' + r + '위</b>' : '순위 확인 전') : '');
-        return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', thumb: bth(p), t: esc(p.t), v: '조회 ' + fmt(p.v), m, r: p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7), tip: '게시 ' + when + ' · 최근 7일 조회 ' + fmt(p.v7) + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
-      }).join('');
+        const m = (p.own ? '' : '<b class="hm-who">홍보단 글</b> · ') + wdDay(p.d) + (p.kw ? ' · 「' + esc(p.kw) + '」 ' + (c[0] === 'rk' ? '' : r ? '<b class="num ' + (r <= 3 ? 'up' : r <= 10 ? '' : 'down') + '">' + r + '위</b>' : '순위 확인 전') : '');
+        const rr = c[0] === 'v' ? (p.kv != null ? '목표 검색어로 ' + fmt(p.kv) : '최근 7일 ' + fmt(p.v7)) : '조회 ' + fmt(p.v);
+        return hmRow({ tag: 'a', attr: 'href="' + esc(p.u) + '" target="_blank" rel="noopener"', thumb: bth(p), t: esc(p.t), v: c[3](p), vc: c[0] === 'rk' && r ? (r <= 3 ? 'up' : r <= 10 ? '' : 'down') : '', m, r: rr, tip: '게시 ' + when + ' · 조회 ' + fmt(p.v) + ' · 최근 7일 ' + fmt(p.v7) + (p.kv != null ? ' · 목표 검색어로 ' + fmt(p.kv) : '') + (p.rd ? ' · 순위 확인 ' + p.rd : '') });
+      }).join(''); };
+      const bsTabs = () => '<div class="bl-sort"' + (BLS.open ? '' : ' hidden') + '>' + segBtns('blSort', BS.map(x => [x[0], x[1].replace(/ (큰 )?순$/, '')]), bsCur()[0]) + '</div>';
+      const bsBtn = () => '<button type="button" class="bl-sb" id="blSb" aria-expanded="' + BLS.open + '">' + bsCur()[1] + ' <span aria-hidden="true">' + (BLS.open ? '▴' : '▾') + '</span></button>';
+      const posts = '';
       const src = pbars(B.src28.map(r => [r[0], r[1], n28 ? r[1] / n28 : 0, '조회 ' + fmt(r[1]), BLOGO[r[0]] ? blg(r[0], BLOGO[r[0]]) : '']));
       const kws = pbars(B.kwTop.map(r => [r[0], r[1], B.kwTop[0][1] ? r[1] / B.kwTop[0][1] : 0, '조회 ' + fmt(r[1])])).replace(/<b class="num">[^<]*<\/b>/g, '');
       const old = B.old.map(o => hmRow({ tag: 'a', attr: 'href="' + esc(o.u) + '" target="_blank" rel="noopener"', t: esc(o.t), v: '조회 ' + fmt(o.v), m: dot(o.w) + ' 글', r: '최근 28일' })).join('');
       $('view').innerHTML = '<section class="sec hm">' +
         hmSec2(blg('네이버 블로그', BLOGO.nb, 'lgo-h') + '공식 블로그', mdLabel(B.end) + '까지', cards) +
-        hmSec2('새 글', '조회 큰 순', '<div class="hm-list">' + posts + '</div><p class="note">조회는 올린 뒤 누적 · 「목표 검색어로」는 그 검색어가 든 검색으로 블로그에 들어온 조회 · 순위는 월요일 확인</p>') +
+        hmSec2('새 글', bsBtn(), bsTabs() + '<div class="hm-list" id="blList">' + postsHtml() + '</div><p class="note">조회는 올린 뒤 누적 · 「목표 검색어로」는 그 검색어가 든 검색으로 블로그에 들어온 조회 · 순위는 월요일 확인</p>') +
         hmSec2('들어오는 길', '최근 28일', src) +
         hmSec2('월별 조회', B.mon.length + '달', '<div class="chart"><canvas id="blogMon"></canvas></div>') +
         hmSec2('많이 들어온 검색어', '최근 28일', kws) +
         hmSec2('아직 읽히는 옛 글', '최근 28일', '<div class="hm-list">' + old + '</div><p class="note">새로 고쳐 쓸 소재 후보</p>') + secClose;
+      const bsWire = () => {
+        $('blSb').onclick = () => { BLS.open = !BLS.open; $('blSb').outerHTML = bsBtn(); $('view').querySelector('.bl-sort').hidden = !BLS.open; bsWire(); };
+        $('blSort').querySelectorAll('button').forEach(b => b.onclick = () => { BLS.k = b.dataset.v; $('blList').innerHTML = postsHtml(); $('blSb').outerHTML = bsBtn(); $('view').querySelector('.bl-sort').innerHTML = segBtns('blSort', BS.map(x => [x[0], x[1].replace(/ (큰 )?순$/, '')]), BLS.k); bsWire(); });
+      };
+      bsWire();
       draw('blogMon', { type: 'line', data: { labels: B.mon.map(r => r[0].slice(2).replace('-', '.')), datasets: [
         { label: '조회', data: B.mon.map(r => r[1]), borderColor: css('--up'), backgroundColor: css('--up'), borderWidth: 2, pointRadius: 2, tension: 0.3 },
         { label: '네이버 검색', data: B.mon.map(r => { const s = B.srcM.find(x => x[0] === r[0]); return s ? s[1] : null; }), borderColor: css('--muted'), backgroundColor: css('--muted'), borderWidth: 2, pointRadius: 2, borderDash: [4, 3], tension: 0.3, spanGaps: true }] },

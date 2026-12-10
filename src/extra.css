@@ -1537,3 +1537,8 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .tt .tlg { width: 18px; height: 18px; vertical-align: calc(0.425em - 9px); margin-right: 5px; }
 @media (max-width: 480px) { .tt .tlg { width: 16px; height: 16px; vertical-align: calc(0.425em - 8px); margin-right: 3px; } }
 @media (max-width: 480px) { .top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }
+/* 블로그 새 글 정렬(2026-12-10): 오른쪽 「○○ 순」 = 누르는 글자, 누르면 아래에 정렬 탭 */
+.bl-sb { border: 0; background: none; padding: 10px 0 10px 12px; margin: -10px 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.bl-sb:hover { color: var(--fg); }
+.bl-sort { margin: 4px 0 8px; } .bl-sort[hidden] { display: none; }
+.bl-sort .seg button { min-height: 36px; }
