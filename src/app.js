@@ -183,10 +183,10 @@
     const lines = String(s || '').split(/[⠀ㅤᅟ]|\n+|\s{3,}| - - /).map(x => x.replace(/[|｜【】\[\]#]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean);
     return lines[0] || '(캡션 없음)';
   }
-  // named(2026-12-07 「로고 옆에 타이틀이 있어야지」): 카드·표 머리는 로고 + 이름. 게시물 줄(line)은 짧게 로고만(hong은 늘 이름)
+  // named(2026-12-07 「로고 옆에 타이틀이 있어야지」): 카드·표 머리는 로고 + 이름. 게시물 줄(line)은 짧게 로고만(hong도 로고만, 2026-12-10 「hong은 빼자」)
   // named = 'chip'(2026-12-07 「이 부분에서는 로고가 빠져야겠다」·「전주대 라고 쓰자 타대학 비교에서는」): 타 대학 비교는 로고 없이 이름 칩만(타 대학 칩과 같은 모양), 인스타는 「전주대」
   function badge(ch, named) {
-    if (LOGO[ch] && named !== 'chip') return '<span class="chl">' + lg(ch) + (named || ch === 'hong._.video' ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
+    if (LOGO[ch] && named !== 'chip') return '<span class="chl">' + lg(ch) + (named ? '<span class="chl-t" style="color:' + chInk(ch) + '">' + esc(chName(ch)) + '</span>' : '') + '</span>';
     return '<span class="chb" style="--c:' + (ch === 'hong._.video' ? css('--chb-hong') : isBench(ch) ? css('--chb-bench') : chColor(ch)) + '">' + esc(named === 'chip' && ch === '인스타그램' ? '전주대' : chName(ch)) + '</span>'; }
   // 콘텐츠 표기: [채널] 유형 · 제목
   const TYPE_SHORT = { '릴스/영상': '릴스', '1분 이하': '쇼츠', '1~3분': '1~3분', '3~10분': '3~10분', '10분 초과': '10분 초과', '캐러셀': '캐러셀', '이미지': '이미지', '릴스': '릴스', '스토리': '스토리' };
@@ -951,7 +951,7 @@
   // 지금 볼 것: 갱신할 때마다 다시 계산하는 주의 목록(최대 4줄). 게시물 줄은 누르면 상세
   // 로고만 있는 채널 뒤에는 「·」 대신 빈칸(2026-12-07 담당자 「로고 사이에 왜 .이 들어가지?」). hong처럼 글자가 붙으면 「·」 그대로
   const chSep = c => LOGO[c] && c !== 'hong._.video' ? ' ' : ' · ';
-  const chTxt = c => LOGO[c] ? '<span class="chl">' + lg(c) + (c === 'hong._.video' ? '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>' : '') + '</span>' : '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>';
+  const chTxt = c => LOGO[c] ? '<span class="chl">' + lg(c) + '</span>' : '<span class="hm-ch" style="--c:' + chInk(c) + '">' + esc(chName(c)) + '</span>';
   function attnHtml(chs, w) {
     const A = [], n = D.dates.length - 1, mi = D.dates.indexOf(w.mon), j = mi >= 0 && mi < n ? mi : n - 1;
     window.__attn = [];
