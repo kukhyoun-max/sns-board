@@ -1544,3 +1544,11 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .bl-sort .seg button { min-height: 36px; }
 /* 게시물 줄 로고와 형식 글자 사이(2026-12-10 「로고랑 텍스트 살짝 띄우면」): 로고만 있는 칸은 .chl .lgo:last-child가 여백 0이라 붙어 보였음 */
 .ln > .chl { flex: none; margin-right: 6px; }
+/* 2026-12-11 성과 보드 점검: 기록 없는 날 = 점선 빈 칸(0 막대와 구분), 앞의 빈 날이 합쳐진 막대 = 연하게, 홈 KPI 카드 → 전략 KPI 상세, 지금 볼 것 아래 바로 가기 */
+.kbars.wk rect.na { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; opacity: .7; }
+.kbars.wk rect.mg { opacity: .45; }
+.hm-card.go { cursor: pointer; }
+.hm-card.go .kgo { float: right; margin-left: 6px; opacity: .5; }
+@media (hover: hover) { .hm-card.go:hover .hm-cl { text-decoration: underline; text-underline-offset: 3px; } }
+.hm-card.go:focus-visible { outline: 2px solid var(--jj); outline-offset: 2px; }
+.hm-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

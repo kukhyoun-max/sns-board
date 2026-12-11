@@ -1812,6 +1812,14 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 .bl-sort .seg button { min-height: 36px; }
 /* 게시물 줄 로고와 형식 글자 사이(2026-12-10 「로고랑 텍스트 살짝 띄우면」): 로고만 있는 칸은 .chl .lgo:last-child가 여백 0이라 붙어 보였음 */
 .ln > .chl { flex: none; margin-right: 6px; }
+/* 2026-12-11 성과 보드 점검: 기록 없는 날 = 점선 빈 칸(0 막대와 구분), 앞의 빈 날이 합쳐진 막대 = 연하게, 홈 KPI 카드 → 전략 KPI 상세, 지금 볼 것 아래 바로 가기 */
+.kbars.wk rect.na { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; opacity: .7; }
+.kbars.wk rect.mg { opacity: .45; }
+.hm-card.go { cursor: pointer; }
+.hm-card.go .kgo { float: right; margin-left: 6px; opacity: .5; }
+@media (hover: hover) { .hm-card.go:hover .hm-cl { text-decoration: underline; text-underline-offset: 3px; } }
+.hm-card.go:focus-visible { outline: 2px solid var(--jj); outline-offset: 2px; }
+.hm-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 </style>
 
 <div class="app" id="app">
@@ -1834,7 +1842,7 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 <script>window.SNS_EXP = {"made":"2026-10-23","names":{"E01":"수업·강의·실습","E02":"학과·전공 소개","E03":"동아리·학생 활동","E04":"기숙사·생활관","E05":"학식·밥·카페","E06":"시험기간","E07":"수강신청·전과·학사","E08":"장학·등록","E09":"축제·공연","E10":"운동부·스포츠","E11":"해외·교환학생·유학생","E12":"취업·진로·현장실습","E13":"창업","E14":"봉사·국토대장정","E15":"전주·지역","E16":"연애·친구·관계","E17":"선배·동문 이야기","E18":"캠퍼스 공간·계절","E19":"입시·입학","E20":"학교 행사"},"s":{"yt:MJNjcYdqoFQ":"E03,E12","ig:DEjjD3-veid":"E18","ig:DEmaxfmPXkt":"E11,E14","yt:fpsHI-840ic":"E18","ig:DEwp3RTvkDv":"E18","yt:DC0J5x6Pw58":"E18","ig:DFG9bv_T98L":"E07","ig:DFJ8JDqPTpT":"E11","yt:GhCaLFO4F2k":"E18","yt:jMguLIlYbeI":"E07","ig:DFrztVnvW9S":"E15","":"E06","yt:S45XWgxL_mI":"E17","ig:DGANgR8P370":"E07,E08","ig:DGNfP0IP6dK":"E05,E07","ig:DGP9k-pPfwr":"E07","yt:02v5IuiRlxE":"E07","ig:DGcVRhXPX0L":"E17,E18","ig:DGfVncNvHbA":"E08,E12","yt:u-ORHDoLAcI":"E17","ig:DGkXy-_PWpf":"E09","ig:DGpetJ2vayI":"E10","yt:7X6pEFPYp6I":"E17","ig:DGzqaVFvZh4":"E05","ig:DG2azLOPgtj":"E01,E02","yt:X9-sH21_ib4":"E05","yt:TSYzAXKDiRQ":"E02","yt:sO_1i6NcvHU":"E09,E17","ig:DHS3DsnqPzK":"E10","yt:FUu8m96qxMA":"E10","yt:QG_b8-gOKxI":"E01,E02","yt:bE7CP2xlNY0":"E17","ig:DHvQ_Jqv7wZ":"E18","ig:DH-nDG9vpjf":"E15,E18","ig:DIBNcb9vo37":"E02","yt:QyKWzESapVw":"E02","ig:DIOAi_PqKa-":"E06,E17","yt:b4QYLlv6O7E":"E06,E18","yt:xQmopEzA8kg":"E18","ig:DIVpOQGP9mq":"E18","ig:DIa2qMLvwDb":"E06,E07","ig:DIgG97OKbWe":"E07,E17","ig:DIk2GBKP1xA":"E01","yt:64oEuqrBgkM":"E06","ig:DIyHFRSPeBG":"E06,E18","ig:DI0pfnCv0As":"E01,E02","ig:DJDfbH3PUqt":"E03","ig:DJD8rGLPcuN":"E01,E02","yt:UDobSHMVy-s":"E17","ig:DJL-edxv4pe":"E10","yt:nSKpIWigap4":"E10","yt:emx8DkcYPPs":"E02","ig:DJjBnrYvKX_":"E01,E02","ig:DJoSj7yP2MY":"E07,E12","yt:RXpzf1UX7WM":"E01","ig:DJqOetDP69y":"E01","ig:DJ3k9zCK14g":"E09,E17","yt:8vjaPEWq4_4":"E12","ig:DJ8Z9XjvYQx":"E09","yt:rsbQKfZNHHY":"E18","ig:DJ-9QJ1v6Ii":"E01","ig:DJ_W76AvUKk":"E09","yt:RDbdhmpreb8":"E17","ig:DKJea_TKPFw":"E09","yt:CYbAhGH9n-4":"E09","yt:KvwX3UgdFqM":"E09","yt:nqJq34b6Ogo":"E09","yt:VG_ouhkRnzE":"E09","ig:DKOl3qSPyov":"E09","yt:LSlOWVgZdrY":"E09","yt:SpjqLKT3KkQ":"E09","yt:VrVBKyCwMo8":"E09","yt:E1c5Ym_yKKY":"E09","yt:LeAXo6MMMyA":"E09","yt:MTj9CoBfRbk":"E09","yt:Rk3C4B3CAqI":"E09","yt:GCU7yqTc0Kc":"E09","yt:DNyOFnjZ870":"E09","yt:yulP4OH33qU":"E09,E17","yt:IkOmovwO6Lc":"E09","yt:skqnNr_7TLo":"E09","ig:DK1GxlTvedo":"E06,E18","yt:o_OpW3tkX04":"E06","ig:DK_obPsvYsR":"E06","ig:DLCLzOsvZAQ":"E07","ig:DLO5StvPd0J":"E01","yt:9eyJCQc05xw":"E02","ig:DLZFEW5vOGl":"E14","yt:fsA5opc2wS4":"E14","ig:DLyk4eAKlri":"E14","ig:DL4b8XvPo-H":"E02","yt:5mLsWMm29f8":"E02","ig:DMFQHHuvkyy":"E14","ig:DMKc5rEP6tS":"E14","yt:CxyQq7KEkk0":"E14","ig:DMcSNO-Po4y":"E01","ig:DMgwPNXz27f":"E09,E12","ig:DMrjUH4Pf55":"E11,E14","ig:DM7ILqBvWB8":"E07","yt:Nv2UZ5vZabs":"E01,E07","ig:DNAjUxkv7Z-":"E09,E15","ig:DNP8p7qvN8v":"E07","yt:sReS_dWrDp4":"E15","ig:DNSf_Stv1Hk":"E15","yt:-CUOzYNnf6g":"E15","ig:DNfZkNavl1x":"E07,E08","yt:_5InCbQecMM":"E01","ig:DN2jcidZksE":"E03","yt:199GpIfLcyQ":"E03,E09","yt:DY8mn8C6RSo":"E03,E09","yt:xtZhDj20z0A":"E03,E09","yt:Yz0FGdqwdv0":"E03,E09","ig:DODZMz1k-Gc":"E05","ig:DOF8v-OE5Oo":"E02,E07","ig:DOImk2PE8Ae":"E09,E10","ig:DOLGY7jEzr5":"E18","ig:DOOIx10Ezi8":"E02","yt:EITV0aduDvc":"E05","ig:DOYCkd3k5dl":"E03,E09","yt:R0yQ-UYHxpk":"E03","yt:ryZtUgoqxM0":"E03","ig:DOaiic_E99W":"E05","yt:J3KNEpkbX9k":"E05","ig:DOfmej8kzhl":"E09","ig:DOnemknE00B":"E05","yt:ZQ_-TwL0wHw":"E05","yt:RGzPvZNw1OY":"E09","yt:irVZxGItDQI":"E10","ig:DOvOijgE8XD":"E10","yt:Za5ECGKWoXY":"E10","yt:ahZcqSX-7RI":"E09,E12","yt:cRlDhfp87J0":"E02,E10","ig:DPQRpOSk0lb":"E08","yt:0tq7yrcG7Fk":"E17","yt:1YwgunkdRm8":"E02,E03","yt:wnjIHCJb6N4":"E02","ig:DP0t16zE5Vg":"E06","ig:DQJdO4Ck5WT":"E02,E10","yt:_bKjuxd4ujY":"E01","ig:DQlpcf5E7J3":"E02,E18","yt:tzg86wy_B0Y":"E18","yt:0xCzrnu1vSY":"E02","yt:fm8r7ytfdRw":"E12","ig:DQ_cxMCk9Bz":"E18","ig:DRMZEWbkwQx":"E11","ig:DReToDnk1mJ":"E09,E13","yt:HstqZ3ltnMk":"E05","ig:DRmBtbpk6rV":"E05","ig:DRwZUKek5up":"E02,E03","ig:DRy7dk_k0dm":"E18","yt:o-3tJFBeGlI":"E04","ig:DR_u861E9nu":"E15","ig:DSE5xHUkwBn":"E03","yt:YeMU_q7-KMw":"E03","yt:hemhUpG-Rrc":"E03","yt:43sNN8ST8eQ":"E03","yt:ktPD7OuthNY":"E06","yt:Wq_CjXZUSFA":"E03","ig:DSTq_jDE1KM":"E06","ig:DSW-wBqEzxZ":"E01","yt:BlWXgfGWl08":"E02","ig:DS1rODEE4Fr":"E04","yt:ANG_ya9mwKk":"E04","ig:DS6MzQfkxrB":"E01","yt:QfYIbe9ZOow":"E08","ig:DTfEy9sE9DN":"E12","yt:Bvln-mBNc8s":"E12","yt:8-In5fQdC4M":"E12","ig:DTkUKesEz0K":"E17,E18","ig:DTr7tmQk-qC":"E02,E18","yt:IvAZKA2y-Q4":"E15","yt:KuJ0Axiw3T8":"E15","yt:woN03we0iy4":"E15","ig:DTzmM_IE3uR":"E15","yt:z7OWzckgo7g":"E05","ig:DT2Pd3-kwXx":"E05,E15","yt:Qqm_gojy67Y":"E16,E18","yt:ZKwUaa64bpo":"E04","ig:DUDI3BJk5v6":"E01,E17","ig:DUFo0laE4m5":"E11,E17","yt:S7OjQip0Lmg":"E12","yt:08gyXnSVb4E":"E16","yt:_siSDaQQQ54":"E18","ig:DUXtiw5EyRz":"E11,E14","yt:1EXXvpy1gJY":"E15","yt:LIuFOb3vHaU":"E07,E17","ig:DUpuT7ikzNg":"E07,E18","ig:DVF1HEiE0Qf":"E07","yt:WCK7JK_Jp9Y":"E17","yt:ETFd8zVO1ug":"E07","yt:j2DVH_PQ1fE":"E17","ig:DVKuIPXk6lC":"E18","yt:YKZjZzAYN90":"E07","ig:DVNyD1LE43G":"E17","ig:DVQYSPRE80R":"E10","ig:DVdA1FYEzBF":"E17","ig:DVf0dH2E1Sx":"E05,E17","yt:uK_Np8wVjB8":"E05","yt:tZPsmRPgZiM":"E05","ig:DVx024sE0zW":"E05","ig:DV-swM1k4BM":"E01,E10","yt:LalWVaepGcM":"E05","yt:9t2loikdmt4":"E02,E17","ig:DWgK3bIkxG7":"E15","yt:v7WT0rv1CZ0":"E15","ig:DWnmKPSk3MU":"E15","yt:L1ygt9ctdxU":"E12","ig:DWqVqiIE7hM":"E18","ig:DWqseA5k_Zn":"E02,E11","yt:T4_aUpF1qsY":"E18","yt:g59LvN3MP3k":"E02","ig:DXYp4xcE2U3":"E02","yt:gLB5T_Y23I0":"E06","ig:DXbQ-cFk8j4":"E02,E06","ig:DXgjN9HE1hW":"E18","ig:DXv5DnIE-Xv":"E02,E17","yt:JwNGrrfvn5U":"E02","ig:DYBl-ZFk0Ww":"E10","yt:DYPEwaabu6c":"E02","ig:DYEjJr7zAGz":"E02","yt:h2i3xVJcjtE":"E02,E11","yt:CkGpo0zszls":"E10,E17","ig:DY6jksNzfOh":"E10","yt:CvqY5y9fjY0":"E10","ig:DZMuSzPkxcF":"E02","ig:DZUHFbAT3a_":"E06","ig:DZZiK3rTuCe":"E02,E10","ig:DZcLkB5z8Dk":"E06","yt:IxMXypz-Zfk":"E02,E07","ig:DZmLBask4jN":"E18","ig:DZwvHnLzB28":"E02","ig:DaUcPi_k9kw":"E18","ig:Daucapwk99F":"E18","yt:a5udxibGquU":"E07","yt:p8p43vRiD4w":"E02","ig:DbXun7tkwOT":"E01,E10","ig:DbsTHKUk35d":"E02","yt:Z3cePbXCCos":"E03","ig:Db2UUKoEyJ8":"E02","ig:Db5N4GSE8mb":"E02","ig:Db7vE42kzre":"E18","ig:Db-cn-yE7UL":"E09,E15","ig:DcGUT1ak2vu":"E09","ig:DcQP10kk-3G":"E07,E08","ig:DcdZQD1k_LL":"E02","ig:DcfuKTCk-08":"E18","yt:Ne8s86SQSaU":"E17","yt:GhPfW-RJORw":"E11","ig:Dcspac5E4rC":"E04","ig:Dc2_1-GKbIH":"E16","ig:Dc-sm9zE01-":"E06,E18","yt:P8Aswq_pcWE":"E16","yt:V6abjQpy-2I":"E18","ig:DdBWM2PE5Je":"E18","yt:2Jf7yD9sSM8":"E10","yt:spUqGt12lh0":"E10","ig:DdQTvb-k0od":"E05","ig:DdV6ChQKfb1":"E09,E18","ig:DdYof21k4bo":"E02","ig:DdlDfMnE5wr":"E09,E18","ig:Ddn7vwkk13M":"E09","ig:Dd0VG1FkyYM":"E15","yt:3b5THMJZrZo":"E03,E09","ig:Dd8eiwDk5HX":"E15","yt:HSCl8F3b4Fc":"E09","ig:Dd_HkROEx28":"E09","yt:dMMJ2J0TQA8":"E09","yt:nWWGkCbr6u4":"E09","yt:3dfJnFj2P5Y":"E15","ig:Ded_06iTVjV":"E13","ig:DeghX4_kyJP":"E13","yt:4xgaV6TM0mI":"E02,E10","ig:DejJVm0E8ZN":"E02","ig:DeqldZpkxWg":"E06,E18","yt:WtMCo8Usa1M":"E06,E17","ig:DeterXdE2rD":"E06","ig:Dev0naNqZxf":"E02,E06","yt:OUeQ02IaHdM":"E08,E17"},"depts":["신학과경배찬양학과","영어영문학과","일본언어문화학과","중국어중국학과","역사콘텐츠학과","웹툰만화콘텐츠학과","한국어문학창작학부","경찰학과","문헌정보학과","법학과","사회복지학과","상담심리학과","행정학과","경영학과","금융보험학과","물류무역학과","부동산국토정보학과","회계세무학과","금융학과","간호학과","물리치료학과","방사선학과","보건관리학과","작업치료학과","식품영양학과","재활학과","환경생명과학과","운동처방학과","건축공학과","건축학과","기계공학과","기계자동차공학과","산업공학과","소방안전공학과","신소재화학공학과","전기전자공학과","정보통신공학과","토목환경공학과","기초과학과","탄소융합공학과","데이터공학과","스마트미디어학과","인공지능학과","컴퓨터공학과","게임콘텐츠학과","공연방송연기학과","공연예술학과","산업디자인학과","생활체육학과","시각디자인학과","영화방송학과","예술심리치료학과","음악학과","축구학과","태권도학과","관광경영학과","외식산업조리학과","패션산업학과","한식조리학과","호텔경영학과","교육학과","농식품경영학과","창업경영금융학과","미네르바학부","반려동식물학과","친환경자동차학과","로컬벤처학부","융합학부","자유전공학부","반려동물산업학부","동물보건학과","펫산업학과","국제학부"]};</script>
 <script>window.SNS_FC = {"made":"2026-12-10","f":["lo","hi","rate","rev","fmt","ad","act","in"],"s":{"-1UYywdIXwE":[175,1300,"완료율 15~20%","2026-11-16","유튜브 롱폼","",967,"안"],"0mqdmQebEhM":[1000,2500,"완료율 30~50%","2026-10-27","유튜브 쇼츠","",1494,"안"],"44ifO2EHsT8":[1000,2500,"","2026-11-10","유튜브 쇼츠","",1313,"안"],"5YSOUq-RC0s":[240,1300,"","2026-11-24","유튜브 1~3분","",291,"안"],"6SsKIE76mCQ":[2000,8000,"완료율 65%+","2026-10-26","유튜브 쇼츠","",1148,"낮음"],"De_m5HoTw7A":[10000,20000,"참여율 2%","2026-10-27","인스타 릴스","",34453,"높음"],"Dev0naNqZxf":[18000,32000,"참여율 2%·공유율 0.6~0.9%","2026-10-21","인스타 릴스","",5647,"낮음"],"DfPFeT2E8gW":[25000,55000,"참여율 3~4.5%, 공유율 1~1.5%","2026-11-02","인스타 캐러셀","",36234,"안"],"DfRq72mkxeb":[22000,40000,"참여율 2.5~3.5%, 공유율 0.6~1.0%","2026-11-03","인스타 캐러셀","",120884,"높음"],"DfUGlZhTSRN":[11000,40000,"참여율 4~10%(댓글 이벤트), 공유율 0.8~2%","2026-11-03","인스타 릴스(공동작업 hong)","",21146,"안"],"DfZPKzcTIX1":[20000,60000,"참여율 1~1.5%, 공유율 0.4~0.7%","2026-11-04","인스타 릴스","",23788,"안"],"DfhFY-akzCS":[25000,50000,"참여율 2.6~4.1%, 공유율 0.4~1.7%","2026-11-07","인스타 캐러셀","",146633,"높음"],"Dfjg4cqTDB0":[15000,70000,"참여율 1.6~5.9%, 공유율 0.2~4.6%","2026-11-07","인스타 릴스","",17421,"안"],"Dfl8Bi-zv4T":[7000,53000,"참여율 2.4%, 공유율 0.9%(홍보대사 릴스 분포)","2026-11-04","인스타 릴스","",11590,"안"],"Dfyrz_7ExTP":[14000,19000,"","2026-11-16","인스타 캐러셀","",12814,"낮음"],"DgMoH_yE6qB":[13000,97000,"참여율 2.5~3.5%, 저장/도달 0.3% 이상","2026-11-26","인스타 캐러셀","",null,""],"DgPAMlxkw0A":[15000,30000,"","2026-11-26","인스타 캐러셀","",null,""],"DgXMYTHNCsU":[15000,65000,"참여율 2~4%","2026-11-16","인스타 릴스","",null,""],"Fg-1jmq5E-4":[500,1400,"완료율 25~35%","2026-10-28","유튜브 1~3분","",316,"낮음"],"O4CrsOgfZ74":[478,5100,"완료율 35~45%","2026-11-16","유튜브 쇼츠","",1563,"안"],"YojzkmCrcmw":[500,1300,"완료율 35~50%","2026-10-30","유튜브 1~3분","",523,"안"],"Z41IT2PSc-w":[800,1500,"","2026-11-10","유튜브 롱폼(3~10분)","",447,"낮음"],"_NPRQ7Ux2uo":[155,1150,"","2026-11-25","유튜브 롱폼(3~10분)","",null,""],"eFFmbFLJf8Q":[200,11000,"완료율 근거 없음(같은 포맷 값 없음)","2026-11-04","유튜브 쇼츠","",697,"안"],"ektPujf4kQ0":[230,1700,"","2026-11-16","유튜브 롱폼(3~10분)","",null,""],"i3dp4Q1Sk30":[320,3400,"","2026-11-16","유튜브 쇼츠","",null,""],"sr65gs-KTV0":[450,950,"완료율 14~22%","2026-10-26","유튜브 롱폼(3~10분)","",883,"안"],"vIOY3lwhJ6s":[1500,8000,"완료율 근거 없음(같은 형식 값 못 찾음)","2026-11-04","유튜브 쇼츠","",3128,"안"]}}
 ;</script>
-<script>window.SNS_API_URL = "https://script.google.com/macros/s/AKfycbyGL0h1nmGMIMiG0KsZksAyOUaxcdwKiXLysmB2ExGLEhVX3eUiwmRbv7uTPhsWf6Q6/exec"; window.SNS_BUILD = "06f175d43d";</script>
+<script>window.SNS_API_URL = "https://script.google.com/macros/s/AKfycbyGL0h1nmGMIMiG0KsZksAyOUaxcdwKiXLysmB2ExGLEhVX3eUiwmRbv7uTPhsWf6Q6/exec"; window.SNS_BUILD = "9059662e57";</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 <script>
 // ───────── 매일 분석 규칙(2026-11-03 담당자 「추천하는대로 진행」) ─────────
@@ -2385,9 +2393,9 @@ var Ana = (function () {
     $('adTg').hidden = !adOn || S.ch === '블로그';
     $('arcTg').hidden = S.ch === '블로그' || !(D.arcN > 0) || ['ads', 'export'].includes(S.view) || S.ch === '유튜브' || S.ch === '타 대학';
     $('arcTg').setAttribute('aria-pressed', S.arcAll);
-    $('arcTg').title = S.arcAll ? '보관한 게시물 ' + D.arcN + '개까지 넣은 실제 값' : '보관한 게시물 ' + D.arcN + '개는 빼고 보는 중';
+    $('arcTg').title = (S.arcAll ? '보관한 게시물 ' + D.arcN + '개까지 넣은 실제 값' : '보관한 게시물 ' + D.arcN + '개는 빼고 보는 중') + ' · 게시물로 계산하는 값(목록·개수·판정·KPI)에 적용 · 계정 조회 합계(늘어난 조회)와 팔로워에는 적용 안 됨';
     $('adTg').setAttribute('aria-pressed', S.ads);
-    $('adTg').textContent = '광고 포함'; $('adTg').title = S.ads ? '광고 영상까지 포함해서 보는 중' : '광고 영상은 빼고 보는 중';
+    $('adTg').textContent = '광고 포함'; $('adTg').title = (S.ads ? '광고 영상까지 포함해서 보는 중' : '광고 영상은 빼고 보는 중') + ' · 게시물 목록·개수·히트율에 적용 · 늘어난 조회(계정 합계)·홈 지난 7일 요약·KPI는 늘 광고 제외';
     $('rangeSeg').innerHTML = RANGES.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (S.range === v) + '">' + l + '</button>').join('');
     $('rangeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.range = b.dataset.v; S.rankShown = 10; S.mx = null; render(); }));
   }
@@ -2536,7 +2544,7 @@ var Ana = (function () {
       '<p class="note">' + (m === 'v' ? '하루에 늘어난 조회' + (stk ? ' · 색 = 채널' : '') + (B.some(x => x.wide) ? ' · 연한 막대는 그 사이 기록이 없어 며칠을 합친 값' : '') : m === 's' ? '목표 ' + pctA(KPI_D20.share) + ' 넘은 게시물 ' + B.filter(x => x.v >= KPI_D20.share).length + '/' + B.length + '개 · 게시물마다 공유 ÷ 도달, 도달 300 이상·이벤트 뺌' : m === 'f' ? '하루 팔로워 증감 · ' + esc(M.fc.map(chName).join('·')) : '날짜별 올린 게시물 수') + '</p>' : '<p class="note">이 기간 기록이 아직 없어요</p>';
     const TT = ovTopRows(M);
     window.__ovTop = TT.L.map(x => x.it);
-    const top = M.top.length || M.posts.length ? '<div class="ov-sec"><div class="hm-h"><h2>이 기간 인기 콘텐츠</h2>' + raceSel(TT.m) + '</div><p class="hm-note">' + TT.note + '</p><ol class="hm-list ov-top" id="ovTop">' +
+    const top = M.top.length || M.posts.length ? '<div class="ov-sec"><div class="hm-h"><h2>지난 7일 인기 콘텐츠</h2>' + raceSel(TT.m) + '</div><p class="hm-note">' + md2(addDays(D.updated, -6)) + '~' + md2(D.updated) + ' · ' + TT.note.replace(/^지난 7일 /, '') + ' · 광고 제외</p><ol class="hm-list ov-top" id="ovTop">' +
       TT.L.map((x, i) => hmRow(Object.assign({ tag: 'li', cls: 'hm-rk', attr: 'tabindex="0" data-i="' + i + '"', thumb: ovImg(x.it, 'hm-th ov-th', i + 1), c: x.it.c, t: esc(title(x.it.n)), vc: '' }, x.row))).join('') + (TT.L.length ? '' : hmRow({ tag: 'li', t: '지난 7일 ' + (TT.m === 'reach' ? '도달 자료가 있는 게시물이' : TT.m === 'kpi' ? '올린 게시물이' : '늘어난 값이') + ' 없어요' })) + '</ol></div>' : '';
     // 프로필에 보이는 대로: 보관한 것은 빼고, hong이 올리고 우리와 공동작업한 것은 넣음(우리 /media 목록엔 없음, 합계엔 안 더함, 2026-11-05)
     const igs = chs.includes('인스타그램') ? M.P.filter(it => it.c === '인스타그램' && it.u && !it.arc).concat(D.items.filter(it => it.c === 'hong._.video' && it.u && !it.arc && String(it.co || '').split(', ').includes('jjuniv'))).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 6) : [];
@@ -2858,7 +2866,7 @@ var Ana = (function () {
       const chg = cmpLine(w, 1);
       t.push(kpiTile(wLab(p) + ' 늘어난 조회', '+' + fmtK(p.v), (chg || md(p.d0) + '–' + md(p.d1)), '', spark(viewSeries(chs), '최근 기록 기간별 하루 평균 조회 증가'), 'wk'));
     }
-    t.push(kpiTile('최근 30일 히트율', c30.length ? pct0(hitRate(c30)) : '–', c30.length ? '<span title="올린 지 ' + AGE_MIN + '일이 지난 ' + c30.length + '개 중 ' + hits.length + '개가 평소의 1.5배 이상">' + c30.length + '개 중 ' + hits.length + '개 잘 됨' + (c30.length < MIN_N ? ' · 게시물 적음' : '') + '</span>' : '판정할 게시물 없음', c30.length && c30.length < MIN_N ? 'flat' : '', spark(monthly(chs, 'hit'), '최근 6달 월별 히트율'), 'hit'));
+    t.push(kpiTile('최근 30일 히트율', c30.length ? pct0(hitRate(c30)) : '–', c30.length ? '<span title="올린 지 ' + AGE_MIN + '일이 지난 ' + c30.length + '개 중 ' + hits.length + '개가 평소의 1.5배 이상">' + c30.length + '개 중 ' + hits.length + '개 히트' + (c30.length < MIN_N ? ' · 게시물 적음' : '') + '</span>' : '판정할 게시물 없음', c30.length && c30.length < MIN_N ? 'flat' : '', spark(monthly(chs, 'hit'), '최근 6달 월별 히트율'), 'hit'));
     chs.filter(c => c === '인스타그램' || c === '유튜브').forEach(c => { const x = acctTile(c); if (x) t.push(x); });
     const by = chs.length > 1 ? chs.map(c => chName(c) + ' ' + c30all.filter(it => it.c === c).length).join(' · ') : '';
     // 그 전 30일(같은 길이)과 비교 — 달력 지난달은 이번 달이 덜 지나 공정하지 않음
@@ -2894,9 +2902,11 @@ var Ana = (function () {
   }
   function topHtml(chs) {
     const w = calWeek(chs), dn = daysBetween(w.mon, w.end) + 1;
-    return '<section class="sec top-sec"><div class="sh"><div><h2>' + (S.ch === '전체' ? '이번 주 한눈에' : chName(S.ch) + ' 이번 주') + '</h2><p>' + md2(w.mon) + '~' + md2(addDays(w.mon, 6)) + ', 지난주 같은 요일까지와 비교</p></div>' +
+    return '<section class="sec top-sec"><div class="sh"><div><h2>' + (S.ch === '전체' ? '이번 주 한눈에' : chName(S.ch) + ' 이번 주') + '</h2><p>' + md2(w.mon) + '~' + md2(w.end) + ' 기록 · 지난주 같은 요일과 비교</p></div>' +
       '<div class="top-act"><button type="button" class="btn sm" id="repCopy"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7 7h9v9H7zM4 13V4h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>주간 보고 복사</button><button type="button" class="btn sm" id="repPrint"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 8V3h8v5M6 14H4V8h12v6h-2M6 11h8v6H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>인쇄·PDF</button></div></div>' +
-      calKpiHtml(chs, w) + '</section>';
+      calKpiHtml(chs, w) +
+      // 2026-12-11 적용 범위: 조회는 계정 일별 합계(광고 늘 제외·보관 버튼 무관), 게시물 칸은 위 버튼 설정을 따름
+      '<p class="note">늘어난 조회는 광고 뺀 계정 합계, 게시물 칸은 ' + adWord() + (D.arcN ? '·보관 ' + (S.arcAll ? '포함' : '제외') : '') + '</p></section>';
   }
   // ───── 달력 주 ─────
   const wdOf = d => new Date(d + 'T00:00:00Z').getUTCDay();
@@ -2915,23 +2925,40 @@ var Ana = (function () {
     const chInc = (c, d0, d1) => { let s = 0, p = by[d0][c]; recs[c].filter(d => d > d0 && d <= d1).forEach(d => { const r = by[d][c]; if (r[3] >= p[3]) s += r[3] - p[3]; p = r; }); return s; };
     const span = (a, b, cs) => { let s = 0; for (const c of cs) { const x = has(b, c) ? b : (a === b ? null : le(b, c)), y = le(addDays(a, -1), c); if (!x || !y) return null; s += chInc(c, y, x); } return s; };
     const dayInc = (d, cs) => span(d, d, cs);
-    const days = WK_D.map((n, k) => { const d = addDays(mon, k); return { d, n, v: d <= end ? dayInc(d, okc) : undefined, pv: dayInc(addDays(d, -7), okc) }; });
-    const cur = span(mon, end, okc), prev = span(pm, pe, okc);
+    // 2026-12-11 「기록 없음」과 「0」 구분: v = null이면 그날 기록이 없는 것(0으로 그리지 않음). mg = 그날 값에 앞의 기록 없는 날 증가가 합쳐져 있으면 합친 날수(2 이상)
+    const merged = d => { let g = 1; for (const c of okc) { const y = le(addDays(d, -1), c); if (has(d, c) && y) g = Math.max(g, daysBetween(y, d)); } return g; };
+    const days = WK_D.map((n, k) => { const d = addDays(mon, k), v = d <= end ? dayInc(d, okc) : undefined, pv = dayInc(addDays(d, -7), okc); return { d, n, v, pv, mg: v != null ? merged(d) : 1, pmg: pv != null ? merged(addDays(d, -7)) : 1 }; });
+    const cur = span(mon, end, okc);
+    // 지난주와 비교(2026-12-11 점검): 늘 「같은 날수 · 끝난 하루끼리」만 견줌
+    // ① 오늘 값은 아침 기록(8·12·16시)이면 하루가 덜 찬 값인데 지난주 같은 요일은 20시 기록까지 다 찬 값 → 오늘은 빼고 어제까지끼리. 20시 기록 뒤면 오늘까지
+    // ② 채널 하나라도 마지막 기록이 끝 날보다 앞이면(오늘 기록이 아직 없음 등) 그 날까지로 맞춤
+    const bt = /^(\d{4}-\d\d-\d\d) (\d\d?):/.exec(String(D.built || '')), part = bt && bt[1] === end && +bt[2] < 20;
+    let ce = part ? addDays(end, -1) : end;
+    okc.forEach(c => { const x = has(ce, c) ? ce : le(ce, c); if (x && x < ce) ce = x; });
+    const cmpCur = ce >= mon ? span(mon, ce, okc) : null, cmpPrev = ce >= mon ? span(pm, addDays(ce, -7), okc) : null;
+    const cmp = { end: ce, part, cur: cmpCur, prev: cmpPrev, ok: cmpCur != null && cmpPrev != null };
+    const prev = span(pm, pe, okc);
     const P = D.items.filter(it => chs.includes(it.c) && OWN.includes(it.c) && it.t !== '스토리' && (S.ads || !it.ad));
     const posts = P.filter(it => it.d >= mon && it.d <= end), pposts = P.filter(it => it.d >= pm && it.d <= pe);
-    return { mon, end, pm, pe, days, cur, prev, posts, pposts, okc };
+    return { mon, end, pm, pe, days, cur, prev, cmp, posts, pposts, okc };
   }
   // 막대 7칸(월~일). 오늘 = 진하게, 지난 날 = 연하게, 남은 날 = 빈 칸. 같은 요일 지난주 값은 가는 회색 막대
   // 칸 색 목록. 공식 계정과 hong이 함께한 공동작업은 [인스타, hong] 한 칸(반반, 2026-11-07 「공동작업이 성과에 어떤 영향을」). 오늘 칸 게시물(at)은 보드 항목에서 함께한 계정을 찾음
   const chOrder = L => L.map(it => { const x = it.at ? (tdItem(it) || it) : it, co = String(x.co || '').split(', '); return (x.c === 'hong._.video' && co.includes('jjuniv')) || (x.c === '인스타그램' && co.includes('hong._.video')) ? ['인스타그램', 'hong._.video'] : x.c; }).sort((a, b) => { const k = c => Array.isArray(c) ? 0.5 : OWN.indexOf(c); return k(a) - k(b); }), dow0 = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
-  function weekBars(vals, prevs, lbl, unit, noDays, chsBy) {
+  function weekBars(vals, prevs, lbl, unit, noDays, chsBy, mg, pmg) {
     // 개수 그래프는 월~금만. 토·일은 올린 날이거나 오늘일 때만 칸을 둠(2026-11-06 「토일은 정말 특이한 날 아니곤 안올리니까 빼도」)
     const lastD = vals.reduce((a, v, i) => v !== undefined ? i : a, -1), keep = WK_D.map((n, i) => !unit || i < 5 || vals[i] > 0 || prevs[i] > 0 || i === lastD), NM = WK_D.filter((n, i) => keep[i]);
     vals = vals.filter((v, i) => keep[i]); prevs = prevs.filter((v, i) => keep[i]); const CB = chsBy && chsBy.filter((v, i) => keep[i]); // 칸마다 채널 색(여러 채널을 볼 때, 2026-11-07 「채널색에 맞게」)
+    // mg = 이번 주 칸마다 합친 날수(2 이상이면 앞의 기록 없는 날 증가가 들어 있어 연하게), pmg = 지난주 칸이 합친 값인지(2026-12-11)
+    const MG = mg ? mg.filter((v, i) => keep[i]) : [], PMG = pmg ? pmg.filter((v, i) => keep[i]) : [];
     const all = vals.concat(prevs).filter(v => v != null && v !== undefined), mx = Math.max(1, ...all), w = 100 / vals.length;
     // unit = 개수 그래프: 한 개에 한 칸씩 쌓음(2026-11-06 「한개에 한칸으로 해서 한칸씩 쌓이는 형태」). 칸 높이는 많은 날 기준, 최소 4칸 높이로 나눠 1개가 꽉 차 보이지 않게
     const N = Math.max(4, mx), cg = 0.9, ch = (28 - (N - 1) * cg) / N;
-    const r = (x, i, cls, wd) => { if (x == null) return ''; if (unit && x > 0) { let o = ''; for (let k = 0; k < x; k++) { const c = CB && cls !== 'pv' && CB[i] ? CB[i][k] : null, cs = Array.isArray(c) ? c : [c], cw = w * wd / cs.length; cs.forEach((cc, m) => { o += '<rect class="' + cls + '"' + (cc ? ' style="fill:' + chColor(cc) + '"' : '') + ' x="' + (i * w + w * (1 - wd) / 2 + m * cw).toFixed(2) + '" y="' + (28 - ch - k * (ch + cg)).toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + ch.toFixed(2) + '" rx="' + (cs.length > 1 ? 0 : 0.6) + '"/>'; }); } return o; } const hh = x ? Math.max(2, x / mx * 26) : 1; return '<rect class="' + cls + '" x="' + (i * w + w * (1 - wd) / 2).toFixed(2) + '" y="' + (28 - hh).toFixed(2) + '" width="' + (w * wd).toFixed(2) + '" height="' + hh.toFixed(2) + '" rx="0.8"/>'; };
+    const r = (x, i, cls, wd) => {
+      // 기록 없는 날(null): 0 막대 대신 점선 빈 칸(조회 그래프만, 지난주 칸은 그리지 않음)
+      if (x === null && !unit && cls !== 'pv') return '<rect class="na" x="' + (i * w + w * (1 - wd) / 2).toFixed(2) + '" y="16" width="' + (w * wd).toFixed(2) + '" height="12" rx="0.8"><title>' + NM[i] + '요일 기록 없음</title></rect>';
+      if (x == null) return '';
+      if (!unit && (cls === 'pv' ? PMG[i] : MG[i] > 1)) cls += ' mg'; if (unit && x > 0) { let o = ''; for (let k = 0; k < x; k++) { const c = CB && cls !== 'pv' && CB[i] ? CB[i][k] : null, cs = Array.isArray(c) ? c : [c], cw = w * wd / cs.length; cs.forEach((cc, m) => { o += '<rect class="' + cls + '"' + (cc ? ' style="fill:' + chColor(cc) + '"' : '') + ' x="' + (i * w + w * (1 - wd) / 2 + m * cw).toFixed(2) + '" y="' + (28 - ch - k * (ch + cg)).toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + ch.toFixed(2) + '" rx="' + (cs.length > 1 ? 0 : 0.6) + '"/>'; }); } return o; } const hh = x ? Math.max(2, x / mx * 26) : 1; return '<rect class="' + cls + '" x="' + (i * w + w * (1 - wd) / 2).toFixed(2) + '" y="' + (28 - hh).toFixed(2) + '" width="' + (w * wd).toFixed(2) + '" height="' + hh.toFixed(2) + '" rx="0.8"/>'; };
     const last = vals.reduce((a, v, i) => v !== undefined ? i : a, -1);
     return '<svg class="kbars wk" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="' + esc(lbl) + '"><title>' + esc(lbl) + '</title>' +
       prevs.map((x, i) => r(x, i, 'pv', 0.72)).join('') + vals.map((x, i) => x === undefined ? '' : r(x, i, i === last ? 'on' : '', 0.46)).join('') + '</svg>' +
@@ -2941,8 +2968,11 @@ var Ana = (function () {
   function calKpiHtml(chs, w) {
     const t = [];
     // ① 이번 주 늘어난 조회 + 요일별 막대(회색 = 지난주 같은 요일)
-    t.push(kpiTile('이번 주 늘어난 조회', w.cur == null ? '–' : '+' + fmtK(w.cur), wkCmp(w.cur, w.prev, '') || (w.cur == null ? '일별 기록이 아직 없어요' : '지난주 기록이 없어 비교 전'), '',
-      weekBars(w.days.map(x => x.v === undefined ? undefined : x.v == null ? 0 : x.v), w.days.map(x => x.pv), '요일별 늘어난 조회 · 회색 = 지난주 같은 요일'), w.cur == null ? '' : 'cw'));
+    // 2026-12-11: 기록 없는 날은 0이 아니라 빈 칸(점선) · 비교는 끝난 하루끼리(calWeek cmp)
+    const naN = w.days.filter(x => x.v === null).length, cw = w.cmp, cmpT = cw.ok ? wkCmp(cw.cur, cw.prev, '') : '';
+    const cmpS = cmpT ? cmpT.replace('지난주 같은 때보다', '지난주보다') + (cw.end < w.end ? ' · ' + md2(cw.end) + '까지' : '') : w.cur == null ? '일별 기록이 아직 없어요' : cw.part && cw.end < w.mon ? '오늘 기록은 하루가 덜 차 내일부터 비교' : '지난주 기록이 없어 비교 전';
+    t.push(kpiTile('이번 주 늘어난 조회', w.cur == null ? '–' : '+' + fmtK(w.cur), naN && !cmpT ? '기록 없는 날 ' + naN + '일' : cmpS, '',
+      weekBars(w.days.map(x => x.v), w.days.map(x => x.pv), '요일별 늘어난 조회 · 회색 = 지난주 같은 요일 · 점선 = 기록 없는 날', 0, false, null, w.days.map(x => x.mg > 1 ? x.mg : 0), w.days.map(x => x.pmg > 1)), w.cur == null ? '' : 'cw'));
     // ② 이번 주 올린 게시물 + 요일별 게시 수
     const cnt = (L, d0) => WK_D.map((n, k) => L.filter(it => it.d === addDays(d0, k)).length);
     const pc = cnt(w.posts, w.mon), ppc = cnt(w.pposts, w.pm);
@@ -2964,11 +2994,11 @@ var Ana = (function () {
         '<svg class="kbars wk pm" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="요일별 팔로워 증감"><line x1="0" y1="14" x2="100" y2="14" class="zl"/>' + dv.map((v, i) => { if (v == null) return ''; const hh = Math.max(1, Math.abs(v) / mxAbs * 13); return '<rect class="' + (v < 0 ? 'dn' : 'up') + '" x="' + (i * 100 / 7 + 100 / 7 * 0.27).toFixed(2) + '" y="' + (v < 0 ? 14 : 14 - hh).toFixed(2) + '" width="' + (100 / 7 * 0.46).toFixed(2) + '" height="' + hh.toFixed(2) + '" rx="0.8"/>'; }).join('') + '</svg><div class="kb-l">' + WK_D.map(n => '<span>' + n + '</span>').join('') + '</div>', 'fol'));
     });
     if (chs.includes('유튜브') && chs.length === 1 && t.length < 4) { const x = acctTile('유튜브'); if (x) t.push(x); }
-    // ④ 이번 주 게시물 판정: 게시물마다 점(색 = 판정 단계)
+    // ④ 이번 주 게시물 초기 반응(2026-12-11 「잘 됨」이 최종 평가처럼 읽혀서): 이번 주 게시물은 모두 올린 지 14일 전이라 히트 판정 전 → 같은 날수 평소보다 빠른지·느린지만. 누르면 기준 설명(early)
     if (t.length < 4) {
-      const J = w.posts.map(it => { const p = paceOf(it); return p && !(p.base && young(it)) ? tierOf(p.r) : null; }), good = J.filter(x => x && /^hi/.test(x[1])).length, low = J.filter(x => x && x[1] === 'lo').length;
-      t.push(kpiTile('이번 주 게시물 판정', w.posts.length ? good + '<small>개 잘 됨</small>' : '–', w.posts.length ? w.posts.length + '개 중 · 낮음 ' + low + '개' : '아직 없어요', '',
-        w.posts.length ? '<div class="tdots">' + J.map((x, i) => '<i class="tier ' + (x ? x[1] : 'na') + '" title="' + esc(title(w.posts[i].n) + ' · ' + (x ? x[0] : '비교 전')) + '"></i>').join('') + '</div>' : ''));
+      const J = w.posts.map(it => { const p = paceOf(it); return p && !(p.base && young(it)) ? (young(it) ? earlyOf(p.r) : tierOf(p.r)) : null; }), good = J.filter(x => x && /^hi/.test(x[1])).length, low = J.filter(x => x && x[1] === 'lo').length;
+      t.push(kpiTile('이번 주 초기 반응', w.posts.length ? good + '<small>개 평소보다 빠름</small>' : '–', w.posts.length ? w.posts.length + '개 중 · 느림 ' + low + '개 · 판정은 14일 뒤' : '아직 없어요', '',
+        w.posts.length ? '<div class="tdots">' + J.map((x, i) => '<i class="tier ' + (x ? x[1] : 'na') + '" title="' + esc(title(w.posts[i].n) + ' · ' + (x ? x[0] : '비교 전')) + '"></i>').join('') + '</div>' : '', w.posts.length ? 'early' : ''));
     }
     if (w.cur == null && t.length) t[0] = t[0].replace('<div class="kpi-t', '<div class="kpi-t kpi-none');
     return '<div class="kpi-row n' + t.length + '">' + t.join('') + '</div>';
@@ -2983,15 +3013,18 @@ var Ana = (function () {
     // 게시물 줄은 왼쪽에 썸네일(2026-12-07 담당자 「썸네일이 들어가면 좋겠는데」) — 다른 목록과 같은 ovImg
     const row = (lv, lab, c, t, val, it, r) => A.push(hmRow({ tag: it ? 'button' : 'div', attr: it ? 'type="button" data-wa="' + (window.__attn.push(it) - 1) + '"' : '', thumb: it ? ovImg(it, 'hm-th ov-th') : '', c, t, m: lab, v: val, vc: lv, r }));
     // 게시물 줄(2026-10-24): 오른쪽 위 = 결과(조회 315만), 오른쪽 아래 = 평소 대비(색). 숫자만 있으면 무엇이 몇 %인지 몰라서
-    const pRow = (lv, lab, it, r) => row('', lab, it.c, esc(title(it.n)), mName(it) + ' ' + fmtK(mainVal(it)), it, '<b class="' + lv + '">' + vsTxt(r) + '</b>');
-    // 이번 주 게시물 중 가장 잘 된 것 · 가장 낮은 것(같은 형식 같은 날수 평소 대비)
+    // 2026-12-11: 오른쪽 아래 = 「첫날·3일간」처럼 몇 날 기준 비교인지 함께(이번 주 게시물은 모두 올린 지 14일 전이라 최종 판정이 아님)
+    const pRow = (lv, lab, it, r, e) => row('', lab, it.c, esc(title(it.n)), mName(it) + ' ' + fmtK(mainVal(it)), it, '<b class="' + lv + '">' + (e ? agName(e) + ' ' + vsP(r) : vsTxt(r)) + '</b>');
+    // 낮은 조회만으로 원인을 정하지 않고 다음에 볼 지표만 안내(2026-12-11) — 상세에서 그 값을 바로 볼 수 있음
+    const chkOf = it => it.c === '유튜브' ? (it.t === '1분 이하' ? '시청 비율 확인' : '클릭률·시청 지속 확인') : '도달·공유율 확인';
+    // 이번 주 게시물 중 초기 반응이 가장 빠른 것 · 느린 것(같은 형식 같은 날수 평소 대비)
     const J = w.posts.map(it => ({ it, p: paceOf(it) })).filter(x => x.p && !(x.p.base && young(x.it))).sort((a, b) => b.p.r - a.p.r);
     // 「이 기간 인기 콘텐츠」 1위와 같은 게시물이면 빼서 두 칸에 같은 줄이 나오지 않게(2026-11-08 담당자)
     const top1 = chs.some(c => OWN.includes(c)) && (ovModel(chs).top[0] || {}).it;
-    if (J.length && J[0].p.r >= 1.3 && J[0].it !== top1) pRow('up', '이번 주 가장 잘 된 게시물', J[0].it, J[0].p.r);
+    if (J.length && J[0].p.r >= 1.3 && J[0].it !== top1) pRow('up', '초기 반응 가장 빠름', J[0].it, J[0].p.r, J[0].p.e);
     const lo = J.filter(x => x.p.r < 0.7).pop();
     // 보관 후보는 종 알림으로 옮김(2026-11-08 담당자, notices 「보관 후보」)
-    if (lo) pRow('down', '평소보다 낮은 게시물', lo.it, lo.p.r);
+    if (lo) pRow('down', '느림 · ' + chkOf(lo.it), lo.it, lo.p.r, lo.p.e);
     // 예전 게시물이 이번 주 다시 크게 늘었나(이번 주 늘어난 조회의 20% 이상 또는 5천 이상)
     if (j >= 0 && j < n) {
       const p = weekPart(chs, n, j);
@@ -3002,10 +3035,15 @@ var Ana = (function () {
     if (daysBetween(w.mon, w.end) >= 2) chs.filter(c => OWN.includes(c)).forEach(c => {
       if (w.posts.some(it => it.c === c)) return;
       const per = D.items.filter(it => it.c === c && it.t !== '스토리' && !it.ad && it.d >= addDays(w.mon, -56) && it.d < w.mon).length / 8;
-      if (per >= 1) row('', '평소 ' + (Math.round(per * 10) / 10) + '개/주', c, '이번 주 아직 안 올렸어요', '');
+      // 2026-12-11 다음 행동 연결: 캘린더 「공식 SNS 발행 일정」에 이번 주 남은 예정이 있으면 날짜, 없으면 「예정 없음」. 누르면 아래 게시 예정 칸으로
+      const pl = ((TD.d && TD.d.plan) || []).filter(x => x[0] >= TD.d.today && x[0] <= addDays(w.mon, 6) && !/[(\[]보류[)\]]\s*$/.test(String(x[1]))).find(x => { const m = String(x[1]).match(/^\(([^)]+)\)/); return m && m[1].split('/').some(k => (/유튜브|숏츠|쇼츠/.test(k) ? '유튜브' : /hong|홍/.test(k) ? 'hong._.video' : '인스타그램') === c); });
+      const pb = !!(TD.d && TD.d.plan && S.ch === '전체');
+      if (per >= 1) A.push(hmRow({ tag: pb ? 'button' : 'div', attr: pb ? 'type="button" data-goplan="1"' : '', c, t: '이번 주 아직 안 올렸어요', m: '평소 ' + (Math.round(per * 10) / 10) + '개/주', v: pl ? '예정 ' + md2(pl[0]) : TD.d && TD.d.plan ? '예정 없음' : '', vc: pl ? '' : 'down', r: TD.d && TD.d.plan ? '발행 일정 기준' : '' }));
     });
-    if (!A.length) return '';
-    return hmSec2('지금 볼 것', esc(String(D.built || D.updated).slice(5, 10).replace('-', '/')) + ' 기록', '<div class="hm-list">' + A.slice(0, 4).join('') + '</div>');
+    // 관련 분석으로 바로(2026-12-11): 이번 주 게시물 초기 반응 전체 · 전략 화면 KPI
+    const go = (w.posts.length ? '<button type="button" class="btn sm" data-hk="early">이번 주 초기 반응 전체</button>' : '') + (chs.some(c => OWN.includes(c)) ? '<button type="button" class="btn sm" data-goview="strategy">KPI 전체 · 전략</button>' : '');
+    if (!A.length && !go) return '';
+    return hmSec2('지금 볼 것', '이번 주 · ' + esc(String(D.built || D.updated).slice(5, 16).replace('-', '/')) + ' 기록', (A.length ? '<div class="hm-list">' + A.slice(0, 4).join('') + '</div>' : '<p class="hm-note">이번 주 따로 볼 게시물이 없어요</p>') + (go ? '<div class="hm-go">' + go + '</div>' : ''));
   }
   // 주간 보고: 카톡·메일에 붙일 글(맨 위 숫자 + 요약 + 많이 큰 콘텐츠 + 데이터 주의)
   function reportText(chs) {
@@ -3101,6 +3139,10 @@ var Ana = (function () {
   const raceSel = m => '<label class="race-m"><select id="raceM" aria-label="볼 값 고르기">' + RACE_M.map(x => '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '<option value="kpi"' + (m === 'kpi' ? ' selected' : '') + '>KPI</option></select></label>';
   // 판정 단계(밤 10시 브리핑 BR_TIER와 같은 기준): 평소의 0.7배 미만 낮음 · 1.3배 미만 평소 수준 · 2배 잘 됨 · 5배 아주 잘 됨 · 그 이상 대박
   const tierOf = r => r < 0.7 ? ['낮음', 'lo'] : r < 1.3 ? ['평소 수준', 'mid'] : r < 2 ? ['잘 됨', 'hi'] : r < 5 ? ['아주 잘 됨', 'hi2'] : ['대박', 'hi3'];
+  // 올린 지 14일 전 게시물(2026-12-11): 같은 단계 기준이지만 최종 평가가 아니라 「같은 날수 평소보다 빠른가」로 이름만 바꿈. 히트(14일 뒤 평소의 1.5배 이상)와 다른 기준
+  const earlyOf = r => r < 0.7 ? ['평소보다 느림', 'lo'] : r < 1.3 ? ['평소 속도', 'mid'] : r < 2 ? ['빠름', 'hi'] : r < 5 ? ['아주 빠름', 'hi2'] : ['매우 빠름', 'hi3'];
+  const EARLY_DEF = '초기 반응 = 올린 지 같은 날수의 같은 형식 평소 조회와 비교 · 1.3배 이상 빠름, 0.7배 미만 느림';
+  const HIT_DEF = '히트 = 올린 지 ' + 14 + '일이 지난 뒤 조회가 같은 형식 평소(1년 중간값)의 1.5배 이상';
   function wireTop(chs) {
     document.querySelectorAll('.wa-r[data-wa]').forEach(b => b.addEventListener('click', () => { const it = (window.__attn || [])[+b.dataset.wa]; if (it) openDetail(it); }));
     document.querySelectorAll('.s2-r[data-si]').forEach(b => b.addEventListener('click', () => { const it = (window.__sum || [])[+b.dataset.si]; if (it) openDetail(it); }));
@@ -5470,7 +5512,9 @@ var Ana = (function () {
       const opts = TSORT.filter(o => C.some(c => c.k === o[0].split(':')[0])), cur = col.k + ':' + sort.dir;
       $('tblSort').innerHTML = (opts.some(o => o[0] === cur) ? '' : '<option value="" selected>' + esc(col.l) + (sort.dir === 'asc' ? ' 작은 순' : ' 큰 순') + '</option>') + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('');
       $('tblSort').onchange = e => { if (!e.target.value) return; const [k, d] = e.target.value.split(':'); S.sort = { k, dir: d }; S.tblShown = 30; renderTable(); };
-      $('tblN').textContent = '게시물 ' + fmt(base.length) + '개';
+      // 2026-12-11 적용 범위 표시: 이 표는 광고 버튼과 관계없이 광고 게시물도 늘 넣음(열로 구분), 보관은 위 버튼 따름
+      $('tblN').textContent = '게시물 ' + fmt(base.length) + '개 · ' + (S.tblAll !== false ? '역대 전체' : rangeLabel()) + ' · 광고 포함' + (D.arcN ? ' · 보관 ' + (S.arcAll ? '포함' : '제외') : '');
+      $('tblN').title = '이 표는 「광고 포함」 버튼과 관계없이 광고 게시물도 늘 넣어요 · 보관 게시물은 「보관 포함」 버튼을 따라요';
     }
     $('thead').innerHTML = C.map(c => '<th class="' + (c.n ? 'n' : '') + '"' + ariaSort(c.k === sort.k && sort.dir) + '><button type="button" data-k="' + c.k + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + (c.k === sort.k ? ' data-dir="' + sort.dir + '"' : '') + '>' + esc(c.l) + '</button></th>').join('');
     $('thead').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.sort = { k: b.dataset.k, dir: sort.k === b.dataset.k && sort.dir === 'desc' ? 'asc' : 'desc' }; renderTable(); }));
@@ -6228,6 +6272,8 @@ var Ana = (function () {
   const hmSec = (h, right, body, lv) => '<div class="hm-sec"><div class="hm-h"><h' + (lv || 3) + '>' + h + '</h' + (lv || 3) + '>' + (right ? '<span title="' + esc(String(right).replace(/<[^>]*>/g, '')) + '">' + right + '</span>' : '') + '</div>' + body + '</div>';
   const hmSec2 = (h, right, body) => hmSec(h, right, body, 2);
   const hmCard = (lab, val, sub, cls, tip, sp) => '<div class="hm-card"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="hm-cl">' + lab + '</span><b class="num">' + val + '</b><span class="hm-cs' + (cls ? ' ' + cls : '') + '">' + sub + '</span>' + (sp || '') + '</div>';
+  // 카드를 누르면 전략 KPI 상세(openKpi k7…)로(2026-12-11 「홈과 핵심 KPI 연결」). 카드 모양은 그대로, 오른쪽 위 › 만 더함
+  const hmGo = (card, key) => card.replace('<div class="hm-card"', '<div class="hm-card go" data-hk="' + key + '" role="button" tabindex="0"').replace('</span><b class="num">', '<span class="kgo" aria-hidden="true">›</span></span><b class="num">');
   const hmCards = A => A.length ? '<div class="hm-cards n' + A.length + '">' + A.join('') + '</div>' : '';
   const sgnN = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
   // 채널별 팔로워·구독자: 업로드 없는 날 = 1년 증감(mode 'year'), 올린 날 = 오늘 아침 대비(mode 'day'). 유튜브는 늘 1년(구독자 하루 값이 없음)
@@ -6280,9 +6326,9 @@ var Ana = (function () {
     // 2026-10-25 스튜디오형 4단계: 맨 위 「개요」가 7일 흐름을 보여 주므로, 업로드 없는 날 이 칸은 큰 합계 대신 채널별 카드만(개요와 겹치지 않게)
     // 2026-11-08 「1~5 다 교체」: 맨 위는 KPI(인스타 공유율·유튜브 롱폼 평소 대비, 최근 90일 = 전략 KPI와 같은 계산), 팔로워(관찰 지표)는 접어서 아래로
     const KN = kpiNow(chs), KC = [];
-    if (KN.sh != null) KC.push(hmCard('인스타 공유율', pctA(KN.sh), '목표 ' + pctA(KPI_D20.share) + (KN.sh >= KPI_D20.share ? ' 넘음' : ' 아래'), KN.sh >= KPI_D20.share ? 'up' : 'down', '최근 90일 · 게시물마다 공유 ÷ 도달의 중간값 · 이벤트 빼고 · 전략 KPI와 같은 값'));
-    if (KN.sv != null) KC.push(hmCard('인스타 저장률', pctA(KN.sv), '목표 ' + (KPI_D20.save * 100) + '%' + (KN.sv >= KPI_D20.save ? ' 넘음' : ' 아래'), KN.sv >= KPI_D20.save ? 'up' : 'down', '최근 90일 · ' + (KN.svAll ? '캐러셀 전체' : '코너 캐러셀') + ' · 게시물마다 저장 ÷ 도달의 중간값 · 전략 KPI와 같은 값'));
-    if (KN.ytR != null) KC.push(hmCard('유튜브 롱폼', vsP(KN.ytR), KN.ytR >= KPI_D20.ytLong ? '목표 넘음' : '평소까지 ' + Math.round((1 - KN.ytR) * 100) + '%', KN.ytR >= KPI_D20.ytLong ? 'up' : 'down', '최근 90일 롱폼 조회 ÷ 채널 롱폼 1년 중간값의 중간값 · 전략 KPI와 같은 값'));
+    if (KN.sh != null) KC.push(hmGo(hmCard('인스타 공유율', pctA(KN.sh), '목표 ' + pctA(KPI_D20.share) + (KN.sh >= KPI_D20.share ? ' 넘음' : ' 아래'), KN.sh >= KPI_D20.share ? 'up' : 'down', '최근 90일 · 게시물마다 공유 ÷ 도달의 중간값 · 이벤트 빼고 · 전략 KPI와 같은 값'), 'k7share'));
+    if (KN.sv != null) KC.push(hmGo(hmCard('인스타 저장률', pctA(KN.sv), '목표 ' + (KPI_D20.save * 100) + '%' + (KN.sv >= KPI_D20.save ? ' 넘음' : ' 아래'), KN.sv >= KPI_D20.save ? 'up' : 'down', '최근 90일 · ' + (KN.svAll ? '캐러셀 전체' : '코너 캐러셀') + ' · 게시물마다 저장 ÷ 도달의 중간값 · 전략 KPI와 같은 값'), 'k7save'));
+    if (KN.ytR != null) KC.push(hmGo(hmCard('유튜브 롱폼', vsP(KN.ytR), KN.ytR >= KPI_D20.ytLong ? '목표 넘음' : '평소까지 ' + Math.round((1 - KN.ytR) * 100) + '%', KN.ytR >= KPI_D20.ytLong ? 'up' : 'down', '최근 90일 롱폼 조회 ÷ 채널 롱폼 1년 중간값의 중간값 · 전략 KPI와 같은 값'), 'k7yt'));
     if (S.view === 'brief' && KC.length) return hmSec2('핵심 지표', '최근 90일 · 목표 대비', hmCards(KC) + '<p class="hm-note">어제·오늘은 올린 게시물이 없어요</p>' +
       // 팔로워 접은 칸은 핵심 지표 구역 안에(2026-11-08 담당자 「위아래가 구분이 안 되지 않아?」 — 구역 밖에 있으면 「지금 볼 것」 위 띠가 빠져 팔로워가 그 첫 줄처럼 보임)
       '<details class="fold hm-folf"><summary>채널별 팔로워' + (dd.length ? ' · ' + (dd.every(g => g.since <= addDays(today, -350)) ? '1년 전보다 ' : '기록 시작 뒤 ') + sgnN(gd) + '명' : '') + '</summary>' + hmCards(G.map(g => folCard(g, 1))) + '</details>');
@@ -6350,7 +6396,7 @@ var Ana = (function () {
       const v = median(IP.map(p => p.sh / p.r)), goal = KPI_D20.share;
       // 게시물 3개 미만이거나 모두 올린 지 24시간 안이면 목표 판정을 하지 않음(2026-11-26: 4시간 된 캐러셀 1개로 「0.00% · 목표 아래」가 떠 전략 KPI 1.3% 달성과 어긋나 보였음)
       const few = IP.length < 3 || IP.every(p => Date.now() - new Date(p.at).getTime() < 864e5);
-      M.push(hmCard('인스타 공유율', pctA(v), few ? '게시물 ' + IP.length + '개 · 모이는 중' : '목표 ' + pctA(goal) + (v >= goal ? ' 넘음' : ' 아래'), few ? '' : v >= goal ? 'up' : 'down', (few ? 'KPI 판정(최근 90일)은 전략 화면 · ' : '') +'어제·오늘 인스타 게시물 ' + IP.length + '개 · 게시물마다 공유 ÷ 도달의 중간값(KPI와 같은 방식) · 선 = 최근 인스타 게시물 12개', spark(RS(3), '최근 인스타 게시물 12개 공유율')));
+      M.push(hmGo(hmCard('인스타 공유율', pctA(v), few ? '게시물 ' + IP.length + '개 · 모이는 중' : '목표 ' + pctA(goal) + (v >= goal ? ' 넘음' : ' 아래'), few ? '' : v >= goal ? 'up' : 'down', (few ? 'KPI 판정(최근 90일)은 전략 화면 · ' : '') +'어제·오늘 인스타 게시물 ' + IP.length + '개 · 게시물마다 공유 ÷ 도달의 중간값(KPI와 같은 방식) · 선 = 최근 인스타 게시물 12개', spark(RS(3), '최근 인스타 게시물 12개 공유율')), 'k7share'));
     }
     if (RP.length) {
       const R = sum(RP.map(p => p.r)), n = sum(RP.map(p => (p.l || 0) + (p.cm || 0) + (p.sh || 0) + (p.sv || 0))), v = n / R, us = RP.map(p => [p, tdRate(p.c, p.t, 0)]).filter(x => x[1] != null);
@@ -6618,6 +6664,15 @@ var Ana = (function () {
     refreshMain();
   });
   window.addEventListener('pagehide', tdSaveSeen);
+  // 홈 → 관련 분석 바로 가기(2026-12-11): data-hk = KPI·초기 반응 상세, data-goview = 다른 화면(전략이면 KPI 구역으로), data-goplan = 게시 예정 칸으로. 다시 그려도 한 번만 걸리게 문서에 위임
+  function homeGo(e) {
+    const el = e.target.closest && e.target.closest('[data-hk],[data-goview],[data-goplan]'); if (!el || !$('view').contains(el)) return;
+    if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; if (el.tagName === 'BUTTON') return; e.preventDefault(); }
+    if (el.dataset.hk) return openKpi(el.dataset.hk, viewChannels());
+    if (el.dataset.goview) { S.view = el.dataset.goview; S.g = null; S.mx = null; S.person = null; render(); const k = document.querySelector('#view .k7'); const s = k && k.closest('section'); if (s) s.scrollIntoView({ block: 'start' }); else window.scrollTo({ top: 0 }); return; }
+    if (el.dataset.goplan) { const h = [...document.querySelectorAll('#view .hm-sec h2')].find(x => x.textContent.trim() === '게시 예정'); if (h) h.closest('.hm-sec').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+  document.addEventListener('click', homeGo); document.addEventListener('keydown', homeGo);
   // 기본 기록 다시 받기: 서버가 하루 4번(8·12·16·20시) 기록하므로 연 지 30분이 지나면 조용히 새로 받아 바꿈(상세를 보고 있으면 닫을 때까지 기다림)
   let mainAt = Date.now(), mainNext = null;
   // 새 버전 확인(2026-10-23 「휴대폰이 예전 화면을 보여 줌」): version.txt가 지금 화면의 SNS_BUILD와 다르면 새로고침. 상세를 보는 중이면 다음에
@@ -6987,7 +7042,12 @@ var Ana = (function () {
     if (key === 'cw') {
       const w = calWeek(chs); if (w.cur == null) return null;
       const dn = w.days.filter(x => x.v !== undefined), best = dn.filter(x => x.v != null).sort((a, b) => b.v - a.v)[0];
-      if (w.prev) A.push(kRow(upDn(w.cur / w.prev - 1), '비교', '지난주 같은 때 <span class="num">+' + fmtK(w.prev) + '</span> · 이번 주 <span class="num">' + dTxt(w.cur / w.prev - 1, 1) + '</span>', md2(w.pm) + '~' + md2(w.pe)));
+      const cw = w.cmp;
+      if (cw.ok && cw.prev) A.push(kRow(upDn(cw.cur / cw.prev - 1), '비교', md2(w.mon) + '~' + md2(cw.end) + ' <span class="num">+' + fmtK(cw.cur) + '</span> · 지난주 같은 날 <span class="num">+' + fmtK(cw.prev) + '</span> · <span class="num">' + dTxt(cw.cur / cw.prev - 1, 1) + '</span>',
+        (cw.end < w.end ? (cw.part ? '오늘은 하루가 덜 찬 기록이라 빼고 ' : '마지막 기록이 ' + md2(cw.end) + '라 ') + '끝난 하루끼리 비교 · ' : '') + '지난주 ' + md2(w.pm) + '~' + md2(addDays(cw.end, -7))));
+      else if (cw.part && cw.end < w.mon) A.push(kRow('info', '비교', '오늘 기록은 하루가 덜 차서 내일부터 지난주와 비교해요', '지난주 같은 요일은 20시 기록까지 다 찬 값이에요'));
+      const na = w.days.filter(x => x.v === null), mgd = w.days.filter(x => x.mg > 1);
+      if (na.length || mgd.length) A.push(kRow('info', '기록', (na.length ? na.map(x => x.n + '요일').join('·') + '은 기록이 없어 0이 아니라 빈 칸' : '') + (na.length && mgd.length ? ' · ' : '') + (mgd.length ? mgd.map(x => x.n + '요일 값은 ' + x.mg + '일치').join(' · ') : ''), '기록이 빠진 날 늘어난 조회는 다음 기록 날에 합쳐져요'));
       if (best && best.v) A.push(kRow('info', '요일', best.n + '요일에 가장 많이 늘었어요 · <span class="num">+' + fmtK(best.v) + '</span>', w.cur ? '이번 주 증가의 ' + pct0(best.v / w.cur) : ''));
       if (!one) { const by = w.okc.map(c => [c, calWeek([c]).cur]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]); if (by.length) A.push(kRow('info', '채널', by.map(x => chName(x[0]) + ' +' + fmtK(x[1])).join(' · '), w.cur ? chName(by[0][0]) + ' 비율 ' + pct0(by[0][1] / w.cur) : '')); }
       const m = weekModel(chs, 0), p = m && m.cur, top = p ? p.nw.concat(p.old).filter(it => p.inc0(it) > 0).sort((a, b) => p.inc0(b) - p.inc0(a)).slice(0, 8) : [];
@@ -6997,25 +7057,38 @@ var Ana = (function () {
         chart: { type: 'bar', data: { labels: WK_D, datasets: [{ label: '지난주', data: w.days.map(x => x.pv), backgroundColor: css('--line'), borderRadius: 3, maxBarThickness: 30 }, { label: '이번 주', data: w.days.map(x => x.v === undefined ? null : x.v), backgroundColor: col, borderRadius: 3, maxBarThickness: 30 }] },
           options: chartOpts({ layout: { padding: { top: 8 } }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ' +' + fmtK(c.raw) } } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: false } }, y: yAx(v => fmtK(v)) } }) },
         list: top.length ? { t: '이번 주 많이 늘어난 게시물', L: top, o: { right: it => '조회 <em class="up">+' + fmtK(p.inc0(it)) + '</em>' } } : null,
-        table: kTbl(['요일', '이번 주', '지난주'], w.days.map(x => [x.n + ' ' + md2(x.d), x.v === undefined || x.v == null ? '–' : '+' + fmt(x.v), x.pv == null ? '–' : '+' + fmt(x.pv)]).concat([['합계', '+' + fmt(w.cur), w.prev == null ? '–' : '+' + fmt(w.prev)]])) };
+        table: kTbl(['요일', '이번 주', '지난주'], w.days.map(x => [x.n + ' ' + md2(x.d), x.v === undefined ? '' : x.v === null ? '기록 없음' : '+' + fmt(x.v) + (x.mg > 1 ? ' · ' + x.mg + '일치' : ''), x.pv == null ? '기록 없음' : '+' + fmt(x.pv) + (x.pmg > 1 ? ' · 합친 값' : '')]).concat([['합계', '+' + fmt(w.cur), w.prev == null ? '–' : '+' + fmt(w.prev)]])) };
+    }
+    // 이번 주 초기 반응(2026-12-11): 홈 칸과 같은 게시물(calWeek posts). 최종 판정(히트)과 기준이 다르다는 걸 맨 위에 적음
+    if (key === 'early') {
+      const w = calWeek(chs), R = w.posts.map(it => { const p = paceOf(it); return { it, p: p && !(p.base && young(it)) ? p : null }; });
+      const J = R.filter(x => x.p).sort((a, b) => b.p.r - a.p.r), fast = J.filter(x => x.p.r >= 1.3).length, slow = J.filter(x => x.p.r < 0.7).length;
+      A.push(kRow('info', '기준', EARLY_DEF, '같은 채널·형식 게시물이 올린 지 같은 날수에 받은 조회의 중간값과 견줘요'));
+      A.push(kRow('info', '최종', HIT_DEF, '초기 반응이 빨라도 14일 뒤 히트가 아닐 수 있어요 · 최근 30일 히트율 칸'));
+      if (R.length > J.length) A.push(kRow('info', '대기', (R.length - J.length) + '개는 비교 전', '올린 지 하루가 안 됐거나 같은 날수 평소 자료가 적어요'));
+      if (slow) A.push(kRow('bad', '확인', '느린 게시물 ' + slow + '개 · 조회만으로 원인을 정하지 않아요', '인스타·hong은 도달 → 반응률(공유·저장), 유튜브는 노출 클릭률 → 시청 지속을 먼저 봐요'));
+      return { scope, title: '이번 주 초기 반응', big: fast + '<small>개 평소보다 빠름</small>', sub: w.posts.length + '개 중 · 느림 ' + slow + '개 · ' + md2(w.mon) + '~' + md2(w.end), A,
+        list: J.length ? { t: '이번 주 게시물 · 같은 날수 평소 대비', L: J.map(x => x.it) } : null,
+        table: kTbl(['게시물', '올린 지', '같은 날수 평소 대비', '초기 반응'], R.map(x => [esc(title(x.it.n)), daysBetween(x.it.d, D.updated) + '일', x.p ? vsP(x.p.r) : '비교 전', x.p ? earlyOf(x.p.r)[0] : '–'])) };
     }
     if (key === 'hit') {
       const M = lastMonths(12).map(k => { const j = D.items.filter(it => chs.includes(it.c) && it.t !== '스토리' && !it.ad && it.d.slice(0, 7) === k).filter(judged), h = j.filter(isHit).length; return { k, n: j.length, h, r: j.length ? h / j.length : null }; });
       const yr = pool({ channels: chs, since: addDays(D.updated, -365) }).filter(it => !it.ad), yrR = hitRate(yr);
       const c30a = pool({ channels: chs, since: addDays(D.updated, -30) }).filter(it => !it.ad), c30 = c30a.filter(judged), r30 = hitRate(c30);
       if (r30 != null && yrR != null) A.push(kRow(upDn(r30 - yrR), '1년', '최근 30일 ' + pct0(r30) + ' · 최근 1년 ' + pct0(yrR), c30.length < MIN_N ? '최근 30일 판정 게시물이 ' + c30.length + '개라 참고만 해요' : ''));
-      const yet = c30a.length - c30.length; if (yet > 0) A.push(kRow('info', '판정', yet + '개는 아직 판정 전이에요', '올린 지 ' + AGE_MIN + '일이 지나면 잘 됐는지 판정해요'));
+      const yet = c30a.length - c30.length; if (yet > 0) A.push(kRow('info', '판정', yet + '개는 아직 판정 전이에요', '올린 지 ' + AGE_MIN + '일이 지나면 히트인지 판정해요 · 그 전은 홈 「이번 주 초기 반응」'));
+      A.push(kRow('info', '기준', HIT_DEF, '초기 반응의 「빠름」(같은 날수 평소의 1.3배)과 다른 기준이에요'));
       const q = pool({ channels: chs, since: addDays(D.updated, -90) }).filter(it => !it.ad && judged(it));
       const ft = groupBy(q, it => fmtType(it.t)).filter(r => r.n >= MIN_N && r.hit != null).sort((a, b) => b.hit - a.hit);
       if (ft.length >= 2) A.push(kRow('info', '형식', ft.map(r => r.k + ' ' + pct0(r.hit)).join(' · '), '최근 3달 · 형식마다 ' + MIN_N + '개 이상'));
       const gt = groupBy(q, 'g').filter(r => r.k && r.k !== 'undefined' && r.n >= MIN_N && r.hit != null).sort((a, b) => b.hit - a.hit);
       if (gt.length >= 2) A.push(kRow('good', '분류', gt[0].k + ' ' + pct0(gt[0].hit) + ' · ' + gt[0].n + '개', '가장 낮은 분류 ' + gt[gt.length - 1].k + ' ' + pct0(gt[gt.length - 1].hit) + ' · 최근 3달'));
-      return { scope, title: '최근 30일 히트율', big: pct0(r30), sub: c30.length + '개 중 ' + c30.filter(isHit).length + '개 잘 됨', A,
+      return { scope, title: '최근 30일 히트율', big: pct0(r30), sub: c30.length + '개 중 ' + c30.filter(isHit).length + '개 히트', A,
         note: '월별 히트율 · 파란 막대 = 최근 1년 비율 이상 · 히트 = 조회가 평소의 1.5배 이상',
         chart: { type: 'bar', data: { labels: M.map(r => monLab(r.k)), datasets: [{ data: M.map(r => r.r == null ? null : r.r * 100), backgroundColor: M.map(r => r.r != null && yrR != null && r.r >= yrR ? css('--up') : css('--muted') + '88'), borderRadius: 3, maxBarThickness: 30 }] },
           options: chartOpts({ plugins: { tooltip: { callbacks: { title: c => M[c[0].dataIndex].k.replace('-', '년 ') + '월', label: c => { const r = M[c.dataIndex]; return Math.round(c.raw) + '% · ' + r.n + '개 중 ' + r.h + '개'; } } } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } }, y: yAx(v => v + '%') } }) },
         list: { t: '최근 30일 판정된 게시물', L: c30.slice().sort((a, b) => ratio(b) - ratio(a)) },
-        table: kTbl(['월', '판정 게시물', '잘 된', '비율'], M.slice().reverse().map(r => [r.k.replace('-', '.'), r.n + '개', r.h + '개', pct0(r.r)])) };
+        table: kTbl(['월', '판정 게시물', '히트', '비율'], M.slice().reverse().map(r => [r.k.replace('-', '.'), r.n + '개', r.h + '개', pct0(r.r)])) };
     }
     if (key === 'posts') {
       const ms = lastMonths(12), cnt = (c, k) => D.items.filter(it => it.c === c && it.t !== '스토리' && (S.ads || !it.ad) && it.d.slice(0, 7) === k).length;
