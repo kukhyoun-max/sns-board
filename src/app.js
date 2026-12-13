@@ -38,7 +38,7 @@
   // 평소엔 it.arc(서버 「보관 게시물」 탭에서 보관 중)인 게시물을 D.items에서 뺀 뒤 prep·계산. 「보관 포함」을 누르면 원본 전체로 다시 계산. 버튼 상태는 저장하지 않음(열 때마다 전체 화면 — 2026-11-27 같은 날 담당자 「버튼 남기고 기본은 포함」, 보관 뺀 값은 실장 공유용 요약 보드에서)
   let RAW = null;
   const arcCut = d => { d.arcN = (d.items || []).filter(it => it.arc).length; if (!S.arcAll) d.items = (d.items || []).filter(it => !it.arc); return d; };
-  const S = { arcAll: true, ads: false, view: 'brief', ch: '전체', range: '365', trendCh: '인스타그램', g: null, rankBy: 'hot', sort: null, rankShown: 10, tblShown: 30, mx: null, person: null, roleF: '전체', season: null, psort: 'n' };
+  const S = { arcAll: true, ads: true, view: 'brief', ch: '전체', range: '365', trendCh: '인스타그램', g: null, rankBy: 'hot', sort: null, rankShown: 10, tblShown: 30, mx: null, person: null, roleF: '전체', season: null, psort: 'n' };
 
   const $ = id => document.getElementById(id);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -70,7 +70,7 @@
   const median = a => { const s = a.filter(v => v != null && !isNaN(v)).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const sum = a => a.reduce((s, v) => s + (v == null || isNaN(v) ? 0 : v), 0);
   const mean = a => { const f = a.filter(v => v != null && !isNaN(v)); return f.length ? sum(f) / f.length : null; };
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ view: S.view, ch: S.ch, range: S.range, trendCh: S.trendCh, ads: S.ads, raceM: S.raceM })); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ view: S.view, ch: S.ch, range: S.range, trendCh: S.trendCh, ads: S.ads, adsV: 1, raceM: S.raceM })); } catch (e) {} };
   const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; } };
   // 표 머리 정렬 상태를 화면 읽기 프로그램에도(2026-10-24 점검 7번)
   const ariaSort = dir => dir === 'asc' ? ' aria-sort="ascending"' : dir === 'desc' ? ' aria-sort="descending"' : '';
@@ -174,8 +174,9 @@
   // 경과일 편향: 게시 AGE_MIN일 전 게시물은 조회가 덜 쌓여(첫 기록이 현재 값의 인스타 약 0.8, 유튜브 약 0.5) 히트·부진 판정과 히트율에서 뺀다
   const AGE_MIN = 14;
   const young = it => daysBetween(it.d, D.updated) < AGE_MIN;
-  const judged = it => ratio(it) != null && !young(it);
-  const isHit = it => { const r = ratio(it); return r != null && !young(it) && r >= HIT; };
+  // 광고 게시물은 「광고 포함」 버튼과 상관없이 판정·히트율에서 뺌(2026-12-13 기본 켜짐으로 바꾸며, 광고 조회가 히트율을 부풀리지 않게)
+  const judged = it => !it.ad && ratio(it) != null && !young(it);
+  const isHit = it => { const r = ratio(it); return !it.ad && r != null && !young(it) && r >= HIT; };
   const hitRate = L => { const f = L.filter(judged); return f.length ? f.filter(isHit).length / f.length : null; };
 
   // ───────── 제목·배너 ─────────
@@ -362,7 +363,7 @@
     $('arcTg').setAttribute('aria-pressed', S.arcAll);
     $('arcTg').title = (S.arcAll ? '보관한 게시물 ' + D.arcN + '개까지 넣은 실제 값' : '보관한 게시물 ' + D.arcN + '개는 빼고 보는 중') + ' · 게시물로 계산하는 값(목록·개수·판정·KPI)에 적용 · 계정 조회 합계(늘어난 조회)와 팔로워에는 적용 안 됨';
     $('adTg').setAttribute('aria-pressed', S.ads);
-    $('adTg').textContent = '광고 포함'; $('adTg').title = (S.ads ? '광고 영상까지 포함해서 보는 중' : '광고 영상은 빼고 보는 중') + ' · 게시물 목록·개수·히트율에 적용 · 늘어난 조회(계정 합계)·홈 지난 7일 요약·KPI는 늘 광고 제외';
+    $('adTg').textContent = '광고 포함'; $('adTg').title = (S.ads ? '광고 영상까지 포함해서 보는 중' : '광고 영상은 빼고 보는 중') + ' · 게시물 목록·개수에 적용 · 히트율·평소 대비·늘어난 조회(계정 합계)·홈 지난 7일 요약·KPI는 늘 광고 제외';
     $('rangeSeg').innerHTML = RANGES.map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (S.range === v) + '">' + l + '</button>').join('');
     $('rangeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.range = b.dataset.v; S.rankShown = 10; S.mx = null; render(); }));
   }
@@ -5831,6 +5832,8 @@
     prep();
     if (TD.d) tdLive(TD.d);
     const sv = load(); if (sv) Object.assign(S, sv);
+    // 2026-12-13 담당자 「응」(광고 포함 기본 켜짐): 예전 기기 저장본의 ads:false는 한 번 켜짐으로 바꿈(adsV 없는 저장본만, 그 뒤 끄면 그대로 기억)
+    if (!sv || sv.adsV !== 1) S.ads = true;
     if (S.view === 'hall') S.view = 'explore'; // 역대는 콘텐츠로 합침(2026-12-03)
     if (!VIEWS.some(v => v[0] === S.view)) S.view = 'brief';
     buildChrome(); render();
