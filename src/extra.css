@@ -1552,3 +1552,6 @@ table.lvt { width: 100%; table-layout: fixed; border-collapse: collapse; font-si
 @media (hover: hover) { .hm-card.go:hover .hm-cl { text-decoration: underline; text-underline-offset: 3px; } }
 .hm-card.go:focus-visible { outline: 2px solid var(--jj); outline-offset: 2px; }
 .hm-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* 지금 광고 중 표시(2026-12-13): 썸네일 오른쪽 아래 AD, 제목 앞 「광고」 알약 — 순위 숫자(왼쪽 위)와 겹치지 않게 */
+.ad-th { position: absolute; right: 0; bottom: 0; z-index: 2; padding: 1px 5px; border-top-left-radius: 6px; background: #f4d35e; color: #1c1c1c; font-size: 10px; font-weight: 800; font-style: normal; line-height: 1.4; letter-spacing: .02em; }
+.ad-tg { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; background: #f4d35e; color: #1c1c1c; font-size: .72em; font-weight: 800; font-style: normal; line-height: 1.5; vertical-align: .12em; }

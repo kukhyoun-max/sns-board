@@ -4985,7 +4985,9 @@ function igmMedia_(ss, today, all, deadline, skip) {
   });
   if (rows.length) igxUpsert_(ss, '인스타 게시물 추가', ['채널', '게시물 ID', '게시 시각', '유형', '링크', '팔로우 유입', '프로필 방문', '프로필 활동', '상호작용', '릴스 평균 시청(초)', '릴스 총 시청(초)', '기록일', '조회(광고 포함)', '좋아요(광고 포함)', '댓글(광고 포함)', '리포스트'], [0, 1], rows);
   // 2026-11-07: J·K열이 날짜 서식이면 getValues가 Date를 줘 총 시청이 조 단위로 읽힘 → 숫자 서식으로 고정(값은 그대로)
-  if (rows.length) { const igmS = ss.getSheetByName('인스타 게시물 추가'); igmS.getRange(2, 10, igmS.getLastRow() - 1, 2).setNumberFormat('0.0'); }
+  if (rows.length) { const igmS = ss.getSheetByName('인스타 게시물 추가'); igmS.getRange(2, 10, igmS.getLastRow() - 1, 2).setNumberFormat('0.0');
+    // 2026-12-13: M~P열(광고 포함 조회·좋아요·댓글·리포스트)도 일부 줄이 날짜 서식으로 보였음 → 정수 서식으로 고정(값은 그대로)
+    if (igmS.getLastColumn() >= 16) igmS.getRange(2, 13, igmS.getLastRow() - 1, 4).setNumberFormat('0'); }
   return { n: rows.length, miss: miss, stopped: stopped, next: next, total: k };
 }
 
@@ -6621,9 +6623,10 @@ function partIg_(ss) {
   // 계정 일별 [채널, 날짜, 팔로워, 새 팔로워, 도달, 조회, 프로필 방문, 링크 클릭, 참여 계정]
   const day = partRows_(ss, IGX_DAY_SHEET, IGX_DAY_HEAD.length).map(r => [String(r[0]).trim(), partD_(r[1]), partN_(r[2]), partN_(r[5]), partN_(r[6]), partN_(r[7]), partN_(r[8]), partN_(r[9]), partN_(r[10])])
     .filter(r => r[0] && /^\d{4}-\d{2}-\d{2}$/.test(r[1])).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
-  // 게시물 추가 지표 {게시물 주소: [팔로우 유입, 프로필 방문, 프로필 활동, 상호작용, 릴스 평균 시청(초), 릴스 총 시청(초)]}
+  // 게시물 추가 지표 {게시물 주소: [팔로우 유입, 프로필 방문, 프로필 활동, 상호작용, 릴스 평균 시청(초), 릴스 총 시청(초), 조회(광고 포함), 좋아요(광고 포함), 댓글(광고 포함), 리포스트]}
+  // 2026-12-13: 광고 포함 4칸(M~P) 뒤에 더함 — 보드 조회·좋아요는 오가닉만이라 광고 게시물 상세에 함께 보임
   const post = {};
-  partRows_(ss, '인스타 게시물 추가', 11).forEach(r => { const u = String(r[4]).split('?')[0].replace(/\/+$/, ''); if (u) post[u] = r.slice(5, 11).map(partSer_); });
+  partRows_(ss, '인스타 게시물 추가', 16).forEach(r => { const u = String(r[4]).split('?')[0].replace(/\/+$/, ''); if (u) post[u] = r.slice(5, 11).concat(r.slice(12, 16)).map(partSer_); });
   // 팔로워 분포: 채널마다 가장 최근 기록일만 [채널, 구분, 항목, 팔로워 수]
   const dm = partRows_(ss, IGX_DEMO_SHEET, 5).map(r => [partD_(r[0]), String(r[1]).trim(), String(r[2]).trim(), String(r[3]).trim(), partN_(r[4])]);
   const lastD = {}; dm.forEach(r => { if (!lastD[r[1]] || r[0] > lastD[r[1]]) lastD[r[1]] = r[0]; });

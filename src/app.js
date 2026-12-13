@@ -191,7 +191,7 @@
   // 콘텐츠 표기: [채널] 유형 · 제목
   const TYPE_SHORT = { '릴스/영상': '릴스', '1분 이하': '쇼츠', '1~3분': '1~3분', '3~10분': '3~10분', '10분 초과': '10분 초과', '캐러셀': '캐러셀', '이미지': '이미지', '릴스': '릴스', '스토리': '스토리' };
   const typeShort = t => TYPE_SHORT[t] || t || '';
-  function line(it) { const ty = typeShort(it.t); return '<span class="ln">' + badge(it.c) + (ty ? '<span class="ty">' + esc(ty) + '</span>' : '') + '<span class="tx">' + esc(title(it.n)) + '</span></span>'; }
+  function line(it) { const ty = typeShort(it.t); return '<span class="ln">' + badge(it.c) + (ty ? '<span class="ty">' + esc(ty) + '</span>' : '') + '<span class="tx">' + (adNow(it) ? AD_TAG : '') + esc(title(it.n)) + '</span></span>'; }
   const ptag = p => '<span class="tag ' + (PROD_CLASS[p] || '') + '">' + esc(p) + '</span>';
   const histTag = it => it.x ? '<span class="tag" title="엑셀로 기록하던 시기의 값(기록 당시 수치)">과거 기록</span>' : '';
   const glab = it => it.g + (it.s && it.s !== it.g ? ' · ' + it.s : ''); // 큰 분류와 영역 이름이 같으면 한 번만(전주·지역, 2026-10-24)
@@ -430,10 +430,19 @@
   const needThumbs = again => { if (TD.d && TD.d.thumbs) return; if (needThumbs.w) return; needThumbs.w = 1; loadToday(false).then(() => { needThumbs.w = 0; if (TD.d && TD.d.thumbs) again(); }, () => { needThumbs.w = 0; }); };
   const OV_WAIT = [];
   const ovFill = () => document.querySelectorAll('[data-ovw]').forEach(el => { const it = OV_WAIT[+el.dataset.ovw], u = it && ovThumb(it); if (!u && !(TH && TD.d && TD.d.thumbs)) return; el.removeAttribute('data-ovw'); if (u) el.insertAdjacentHTML('afterbegin', '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>'); });
+  // 지금 광고 중(2026-12-13 담당자 「현재 광고가 붙은 콘텐츠는 썸네일, 타이틀 앞부분에 표시」): 광고 매핑(it.ad)의 캠페인 중 지금 켜진 것이 있으면.
+  // 메타 = API 상태 active이고 종료일이 없거나 이틀 안 지남(광고 탭 「지금 집행 중」과 같은 기준), 구글 = 「구글애즈 캠페인」 켜짐·기간 안
+  const adNowSet = () => { const A = D && D.ads; if (!A) return null; if (adNowSet.a === A) return adNowSet.s;
+    const td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), d2 = addDays(td, -2), s = new Set();
+    (A.meta || []).forEach(c => { const e = /^\d{4}-\d{2}-\d{2}$/.test(c.end || '') ? c.end : ''; if (c.st === 'active' && (!e || e >= d2)) s.add(c.n); });
+    (A.live || []).forEach(c => { if (c.st === 'ENABLED' && c.sv !== 'ENDED' && c.from <= td && (!c.to || c.to >= '2037' || c.to >= td)) s.add(c.n); });
+    adNowSet.a = A; adNowSet.s = s; return s; };
+  const adNow = it => { if (!it || !it.ad) return false; const s = adNowSet(); return !!s && (it.ad.mk || []).concat(it.ad.k || []).some(n => s.has(n)); };
+  const AD_TAG = '<i class="ad-tg" title="지금 광고 집행 중">광고</i>';
   const ovImg = (it, cls, rk) => { const u = ovThumb(it), wait = !u && it.c !== '유튜브' && !(TH && TD.d && TD.d.thumbs);
     if (wait && !TH) thReady.then(() => setTimeout(ovFill, 0));
     if (wait) needThumbs(() => setTimeout(ovFill, 0));
-    return '<span class="' + cls + '" style="--c:' + chColor(it.c) + '" aria-hidden="true"' + (wait ? ' data-ovw="' + (OV_WAIT.push(it) - 1) + '"' : '') + '>' + (u ? '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>' : '') + '<b>' + esc(chName(it.c)) + '</b>' + (rk ? '<span class="ov-rk num' + (rk === 1 ? ' r1' : '') + '">' + rk + '</span>' : '') + '</span>'; };
+    return '<span class="' + cls + '" style="--c:' + chColor(it.c) + '" aria-hidden="true"' + (wait ? ' data-ovw="' + (OV_WAIT.push(it) - 1) + '"' : '') + '>' + (u ? '<img loading="lazy" alt="" src="' + esc(u) + '" ' + IMG_ERR + '>' : '') + '<b>' + esc(chName(it.c)) + '</b>' + (rk ? '<span class="ov-rk num' + (rk === 1 ? ' r1' : '') + '">' + rk + '</span>' : '') + (adNow(it) ? '<i class="ad-th">AD</i>' : '') + '</span>'; };
   const dayLab = d => (+d.slice(8, 10)) + '일';
   const fmtM = v => v == null ? '–' : Math.abs(v) >= 1e4 ? (Math.round(v / 1e3) / 10) + '만' : fmt(v);
   function ovModel(chs) {
@@ -3489,7 +3498,7 @@
     $('tbody').innerHTML = L.slice(0, S.tblShown).map((it, i) => '<tr data-i="' + i + '">' + C.map(c => {
       const v = c.v(it);
       if (c.k === 'p') return '<td>' + ptag(v) + adtag(it) + coTag(it) + aiTag(it) + archTag(it) + credTag(it) + susTag(it) + hidTag(it) + '</td>';
-      if (c.k === 'n') { const ty = typeShort(it.t); return '<td class="tt2"><span class="ct">' + ovImg(it, 'hm-th ov-th') + '<span class="ct-b"><b>' + esc(title(it.n)) + '</b><small>' + chTxt(it.c) + (ty ? chSep(it.c) + esc(ty) + ' · ' : chSep(it.c)) + whenTxt(it.d) + '</small></span></span></td>'; }
+      if (c.k === 'n') { const ty = typeShort(it.t); return '<td class="tt2"><span class="ct">' + ovImg(it, 'hm-th ov-th') + '<span class="ct-b"><b>' + (adNow(it) ? AD_TAG : '') + esc(title(it.n)) + '</b><small>' + chTxt(it.c) + (ty ? chSep(it.c) + esc(ty) + ' · ' : chSep(it.c)) + whenTxt(it.d) + '</small></span></span></td>'; }
       if (c.n) return '<td class="n">' + (c.f ? c.f(v, it) : fmt(v)) + '</td>';
       if (c.f) return '<td title="' + esc(dot(v)) + '">' + c.f(v, it) + '</td>';
       return '<td>' + esc(v) + '</td>';
@@ -4114,6 +4123,8 @@
       const f1 = x => x == null ? '' : x.toFixed(1) + '명';
       const iq = i => x => { const q = d.post[igKey(x.u)]; return q ? q[i] : null; }, nm = c => fmt(c) + '명';
       let h = '<div class="ktg">';
+      // 광고 포함 조회(2026-12-13): 「인스타 게시물 추가」 M~P열(total_views 등). 보드의 조회·좋아요는 메타 문서상 오가닉만이라 광고 게시물은 둘을 함께
+      if (it.ad && a[6] != null) h += tileP('조회(광고 포함)', fmt(a[6]) + (v[0] != null && a[6] >= v[0] ? ' <small class="mu">· 오가닉 ' + fmt(v[0]) + '</small>' : '')) + (a[7] != null ? tileP('좋아요(광고 포함)', fmt(a[7])) : '');
       if (a[0] != null) h += tileC(it, '팔로우 유입', a[0], iq(0), nm) + tileP('도달 1천 명당 팔로우', f1(k1(a[0], reach)) || '–', f1(pk(0)), k1(a[0], reach) != null && pk(0) > 0 ? k1(a[0], reach) / pk(0) : null);
       if (a[1] != null) h += tileC(it, '프로필 방문', a[1], iq(1));
       if (a[2] != null) h += tileC(it, '프로필 활동', a[2], iq(2)) + tileP('도달 1천 명당 프로필 활동', f1(k1(a[2], reach)) || '–', f1(pk(2)), k1(a[2], reach) != null && pk(2) > 0 ? k1(a[2], reach) / pk(2) : null);
@@ -4232,7 +4243,7 @@
   function hmRow(o) {
     const tag = o.tag || 'div';
     return '<' + tag + ' class="hm-row' + (o.cls ? ' ' + o.cls : '') + '"' + (o.attr ? ' ' + o.attr : '') + (o.tip ? ' title="' + esc(o.tip) + '"' : '') + '>' + (o.thumb || '') +
-      '<span class="hm-rb"><span class="hm-r1"><span class="hm-t">' + o.t + '</span>' + (o.v ? '<b class="num ' + (o.vc || '') + '">' + o.v + '</b>' : '') + '</span>' +
+      '<span class="hm-rb"><span class="hm-r1"><span class="hm-t">' + (o.thumb && o.thumb.indexOf('class="ad-th"') >= 0 ? AD_TAG : '') + o.t + '</span>' + (o.v ? '<b class="num ' + (o.vc || '') + '">' + o.v + '</b>' : '') + '</span>' +
       '<span class="hm-r2"><span class="hm-m">' + (o.c ? chTxt(o.c) + (o.m ? chSep(o.c) : '') : '') + (o.m || '') + '</span>' + (o.r ? '<span class="hm-x">' + o.r + '</span>' : '') + '</span></span></' + tag + '>';
   }
   // lv = 제목 단계(홈 구역은 2, 전략 화면 안 묶음은 3 — 2026-10-24 점검 6번). 오른쪽 부제는 잘릴 수 있어 title로 전문
