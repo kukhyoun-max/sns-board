@@ -4763,11 +4763,38 @@
     }
     return { main: [cls, '핵심', h, sub], trend, small: S < 0.5, cnt: { save: n(4), share: n(3), like: n(1) } };
   }
+  // 퍼짐(2026-12-13 담당자 「배포해」, 시안 「성과 진단 퍼짐 줄 시안」): 시간별 기록(sp, 2026-10-20 이후 게시물)의 도달로
+  // 첫 1시간 출발(÷ 같은 채널·형식 평소)과 6→24시간 늘어난 폭(÷ 평소 늘어난 폭)을 봄. 24시간 기록이 붙은 인스타·hong만, 평소는 나 빼고 3개 이상일 때
+  function spreadDx(it) {
+    if (!(it.c === '인스타그램' || it.c === 'hong._.video') || !it.sp || it.ad || it.x || it.hid || it.t === '스토리') return null;
+    const R = (x, j) => x.sp && x.sp[j] && x.sp[j][2] > 0 ? x.sp[j][2] : null;
+    const r1 = R(it, 0), r6 = R(it, 2), r24 = R(it, 3);
+    if (r6 == null || r24 == null) return null;
+    const peers = D.items.filter(x => x !== it && x.c === it.c && x.t === it.t && x.sp && !x.ad && !x.x && !x.hid);
+    const gs = peers.map(x => { const a = R(x, 2), b = R(x, 3); return a && b ? b / a : null; }).filter(v => v != null);
+    if (gs.length < 3) return null;
+    const o1 = peers.map(x => R(x, 0)).filter(v => v != null), b1 = o1.length >= 3 ? median(o1) : null;
+    const gi = r24 / r6, gb = median(gs), s1 = r1 != null && b1 ? r1 / b1 : null, big = gi / gb >= 2, fast = s1 != null && s1 >= 1.5, slow = s1 != null && s1 <= 0.67;
+    const x1 = r => (Math.round(r * 10) / 10) + '배', ty = typeShort(it.t);
+    const grow = big ? '크게 퍼졌어요' : gi / gb <= 0.67 ? '늘어난 폭은 평소보다 작았어요' : '늘어난 폭은 평소와 같았어요';
+    let cls = big || fast ? 'good' : slow ? 'bad' : 'info', h;
+    if (fast) h = '올리자마자 평소의 ' + x1(s1) + '로 출발했고, ' + (big ? '그 뒤에도 크게 퍼졌어요.' : '하루 동안 ' + grow + '.');
+    else if (slow) h = '첫 1시간 도달이 평소의 ' + pct0(s1) + '로 느리게 출발했' + (big ? '는데 6~24시간 사이에 크게 퍼졌어요.' : '고, 하루 동안 ' + grow + '.');
+    else if (big) h = (s1 != null ? '출발은 평소 수준이었는데 ' : '') + '6~24시간 사이에 ' + (s1 != null ? '' : '평소보다 ') + '크게 퍼졌어요.';
+    else if (s1 != null && grow === '늘어난 폭은 평소와 같았어요') h = '출발도, 하루 동안 늘어난 폭도 평소 ' + ty + (jong(ty) ? '과' : '와') + ' 같았어요.';
+    else h = (s1 != null ? '출발은 평소 수준이었고, ' : '') + '하루 동안 ' + grow + '.';
+    const sub = (r1 != null ? '첫 1시간 도달 ' + fmt(r1) + '명' + (b1 ? '(평소 ' + fmt(b1) + '명)' : '') + ' · ' : '') + '6→24시간 도달 ' + fmt(r6) + '명 → ' + fmt(r24) + '명(' + x1(gi) + ', 평소 ' + x1(gb) + ') · 평소 = 같은 채널 ' + ty + ' 시간별 기록 ' + gs.length + '개 중간값';
+    // 막대 색: 기준을 넘었을 때만 파랑·주황, 평소 수준은 회색
+    const mx = Math.max(2, gi, s1 || 0), bar = (l, v, c) => '<div class="cmpb"><span class="cl">' + l + '</span><span class="ct"><i class="' + c + '" style="width:' + Math.min(100, v / mx * 100).toFixed(1) + '%"></i></span><span class="cv num">' + x1(v) + '</span></div>';
+    const bars = '<div class="cmps">' + (s1 != null ? bar('첫 1시간', s1, fast ? 'up' : slow ? 'down' : '') : '') + bar('6→24시간', gi, big ? 'up' : gi / gb <= 0.67 ? 'down' : '') + '</div>';
+    return [cls, '퍼짐', h, sub, bars];
+  }
   function diag(it) {
     const out = [], F = [], r = ratio(it), base = baseFor(it), own = OWN.includes(it.c), we = own ? '우리' : chName(it.c), age = daysBetween(it.d, D.updated);
     const P = D.items.filter(x => x !== it && x.c === it.c && x.t !== '스토리' && !x.ad && !x.x && x.d >= addDays(D.updated, -730));
     const baseTxt = base.by === '형식' ? '평소 = 같은 형식 ' + typeShort(it.t) + ' 최근 1년 중간값 ' + fmtK(base.v) : '평소 = 채널 전체 중간값 ' + fmtK(base.v);
     const cd = own ? coreDx(it) : null;
+    const sd = own ? spreadDx(it) : null; // 있으면 아래 「속도」(첫날 조회) 줄은 뺌 — 같은 말 두 번
     // 주제: 우리 같은 분류 · 타 대학 인스타 같은 분류(각 학교 자기 평소 대비 좋아요)
     const tg = it.g ? gStat(P.filter(x => x.g === it.g)) : null;
     const bg = own && it.g ? gStat(D.items.filter(x => benchNames().includes(x.c) && x.g === it.g && x.t !== '스토리' && x.d >= addDays(D.updated, -730))) : null;
@@ -4797,7 +4824,7 @@
     }
     // 첫날 속도 vs 최종: 처음엔 느렸는데 잘 됐으면 추천·검색으로 늦게 퍼진 흐름
     const f0 = (it.ag || []).find(x => x && x[0] > 0 && x[1] >= 1 && x[1] <= 2), b0 = f0 && agAt(it.c, it.t, f0[1], it);
-    if (b0 && b0.m > 0) {
+    if (b0 && b0.m > 0 && !sd) {
       const pr = f0[0] / b0.m, late = r != null && !young(it) && pr < 1 && r >= HIT;
       F.push({ k: '속도', m: late ? 1.2 : pr >= 1.5 || pr <= 0.67 ? pr : 1, nm: pr >= 1.5 ? '빠른 첫 반응' : late ? '뒤늦은 확산' : pr <= 0.67 ? '느린 첫 반응' : '평소 같은 첫 반응', h: pr >= 1.5 ? '올리자마자 반응이 빨랐어요.' : late ? '처음엔 느렸다가 뒤늦게 늘었어요.' : pr <= 0.67 ? '첫날 반응이 평소보다 느렸어요.' : '첫날 반응은 평소와 비슷했어요.', s: agName(f0[1]) + ' 조회 ' + vsTxt(pr) + (late ? ' · 추천·검색으로 늦게 퍼진 흐름으로 보여요' : '') });
     }
@@ -4819,10 +4846,11 @@
       const use = F.filter(x => !x.ext && x.k !== '속도' && x.k !== '조건'), pos = use.filter(x => x.m >= 1.2).sort((a, b) => b.m - a.m), neg = use.filter(x => x.m <= 0.85).sort((a, b) => a.m - b.m);
       const names = L => L.slice(0, 3).map(x => x.nm).join(', '); // 이름 안에 「·」가 있어 쉼표로 나눔
       const over = tg && tg.m > 0 && r / tg.m >= 1.5 ? '같은 주제 평소보다도 ' + vsP(r / tg.m) + ' 높아요' : '';
-      if (cd) { out.push(cd.main); if (cd.trend) out.push(cd.trend); }
+      if (cd) { out.push(cd.main); if (sd) out.push(sd); if (cd.trend) out.push(cd.trend); }
       else if (young(it)) out.push(['info', '요약', '아직 진단할 만큼 자료가 모이지 않았어요.', '하루 지나면 같은 날수 평소와 견주고, ' + AGE_MIN + '일 뒤에 판정해요']);
       else if (r >= 1) out.push(['good', '요약', pos.length ? '잘 된 이유로 보이는 것은 ' + ieyo(names(pos)) + '.' : '주제·시기·제작만 보면 평범한 조합이에요. 장면·편집 같은 콘텐츠 자체의 힘으로 보여요.', [over, neg.length ? '약한 특징 ' + names(neg) : ''].filter(Boolean).join(' · ')]);
       else out.push(['bad', '요약', neg.length ? '아쉬운 이유로 보이는 것은 ' + ieyo(names(neg)) + '.' : pos.length ? names(pos) + '처럼 잘 되는 조합인데 낮았어요. 제목·첫 장면을 살펴볼 만해요.' : '주제·시기·제작은 평범한 조합이에요. 제목·첫 장면을 살펴볼 만해요.', '']);
+      if (sd && !cd) out.push(sd);
     }
     // 같은 색끼리는 차이가 큰 것부터(잘 되는 특징은 높은 배수, 약한 특징은 낮은 배수 먼저)
     F.map(x => [x.k === '소재' ? 'good' : lvl(x.m), x]).sort((a, b) => a[0] !== b[0] ? (a[0] > b[0] ? 1 : -1) : a[0] === 'bad' ? a[1].m - b[1].m : b[1].m - a[1].m)
@@ -4858,7 +4886,7 @@
     // 결과·요약 다음은 잘 되는 특징(+)부터(2026-10-31 담당자 「+인 성과 분석을 먼저」) — 평소보다 낮게 끝난 게시물은 약한 특징부터
     // 2026-11-10 담당자 「B로 하되 색상이 생긴 거를 우선 순위로, 결과·요약 다음으로」: 「이 게시물」(이 게시물 값) · 「이런 조합은 보통」(같은 특징 과거 게시물) 두 묶음, 묶음 안에서 색 있는 줄 먼저·회색은 끝
     const low = r != null && !young(it) && r < 1, ord = low ? { bad: 0, good: 1, info: 2 } : { good: 0, bad: 1, info: 2 };
-    const head = out.filter(x => x[1] === '결과' || x[1] === '요약' || x[1] === '핵심' || x[1] === '흐름'), rest = out.filter(x => !head.includes(x));
+    const head = out.filter(x => x[1] === '결과' || x[1] === '요약' || x[1] === '핵심' || x[1] === '퍼짐' || x[1] === '흐름'), rest = out.filter(x => !head.includes(x));
     const srt = L => L.map((x, i) => [x, i]).sort((a, b) => (ord[a[0][0]] - ord[b[0][0]]) || (a[1] - b[1])).map(x => x[0]);
     const mine = srt(rest.filter(x => SIG_OWN.includes(x[1]))), past = srt(rest.filter(x => !SIG_OWN.includes(x[1])));
     return head.concat(mine.length ? [['hdr', '이 게시물']].concat(mine) : [], past.length ? [['hdr', '이런 조합은 보통', '같은 특징을 가진 과거 게시물의 평소 대비']].concat(past) : []);
