@@ -526,7 +526,8 @@
     const top = M.top.length || M.posts.length ? '<div class="ov-sec"><div class="hm-h"><h2>지난 7일 인기 콘텐츠</h2>' + raceSel(TT.m) + '</div><p class="hm-note">' + md2(addDays(D.updated, -6)) + '~' + md2(D.updated) + ' · ' + TT.note.replace(/^지난 7일 /, '') + ' · 광고 제외</p><ol class="hm-list ov-top" id="ovTop">' +
       TT.L.map((x, i) => hmRow(Object.assign({ tag: 'li', cls: 'hm-rk', attr: 'tabindex="0" data-i="' + i + '"', thumb: ovImg(x.it, 'hm-th ov-th', i + 1), c: x.it.c, t: esc(title(x.it.n)), vc: '' }, x.row))).join('') + (TT.L.length ? '' : hmRow({ tag: 'li', t: '지난 7일 ' + (TT.m === 'reach' ? '도달 자료가 있는 게시물이' : TT.m === 'kpi' ? '올린 게시물이' : '늘어난 값이') + ' 없어요' })) + '</ol></div>' : '';
     // 프로필에 보이는 대로: 보관한 것은 빼고, hong이 올리고 우리와 공동작업한 것은 넣음(우리 /media 목록엔 없음, 합계엔 안 더함, 2026-11-05)
-    const igs = chs.includes('인스타그램') ? M.P.filter(it => it.c === '인스타그램' && it.u && !it.arc).concat(D.items.filter(it => it.c === 'hong._.video' && it.u && !it.arc && String(it.co || '').split(', ').includes('jjuniv'))).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 6) : [];
+    // 2026-12-13 담당자 「현재 올라간 콘텐츠는 반영이 안되는데?」: M.P는 광고 게시물을 빼서 광고에 쓴 최신 릴스(12-09 도서관)가 격자에서 사라졌음 → 프로필 그대로 광고 게시물도 넣음
+    const igs = chs.includes('인스타그램') ? D.items.filter(it => it.c === '인스타그램' && it.t !== '스토리' && !it.hid && it.u && !it.arc).concat(D.items.filter(it => it.c === 'hong._.video' && it.u && !it.arc && String(it.co || '').split(', ').includes('jjuniv'))).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 6) : [];
     window.__ovIg = igs;
     const grid = igs.length >= 3 ? '<div class="ov-sec"><div class="hm-h"><h2>인스타그램 콘텐츠</h2><span>최근 게시물 · 숫자 = 조회</span></div><div class="ov-grid" id="ovGrid">' +
       igs.map((it, i) => '<button type="button" class="hm-rk" data-i="' + i + '" aria-label="' + esc(title(it.n)) + ' 조회 ' + fmtK(mainVal(it)) + '">' + ovImg(it, 'ov-gi') + '<em class="num">' + fmtK(mainVal(it)) + '</em></button>').join('') + '</div></div>' : '';
