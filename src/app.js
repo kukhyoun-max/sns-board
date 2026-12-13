@@ -4063,6 +4063,21 @@
   const tileP = (k, v, p, r, g, inv) => '<div class="kt"><span>' + esc(k) + '</span><b>' + v + '</b>' + (p ? '<small class="' + (g ? (!inv && r > 0 && xCls(r) === 'up' ? 'up' : 'flat') /* 모이는 중: 이미 평소를 넘긴 ▲만 파랑(쌓이는 값이라 내려가지 않음), ▼는 아직 자라는 중이라 회색 — 2026-12-02 */ : r > 0 ? xCls(inv ? 1 / r : r) : 'flat') + '"' + (g ? ' title="올린 지 14일 전이라 아직 모이는 중 · 평소는 다 자란 게시물 값"' : '') + '>평소 ' + p + (r > 0 ? ' · ' + (g ? '지금 ' : '') + (r >= 2 ? '▲ ' + fmt(Math.round(r)) + '배' : dTxt(r - 1, 1)) : '') + '</small>' : '') + '</div>';
   // 개수 칸: 같은 채널·형식 1년 중간값(peerOf)과 견줌, 광고는 비교 안 함
   const tileC = (it, k, val, f, fm, g, inv) => { fm = fm || fmt; const p = val == null || it.ad ? null : peerOf(it, f); return tileP(k, val == null ? '–' : fm(val), p == null ? '' : fm(p), val != null && p > 0 ? val / p : null, g == null ? young(it) : g, inv); };
+  // 인스타 광고 게시물: part=ig post[6]·[7] = 조회·좋아요(광고 포함, total_views·total_likes). 보드 기본 값(it.v)은 오가닉
+  function adTop(it, a, v) {
+    const tv = a[6], tl = a[7], ov = v[0], ol = v[1];
+    if (tv == null || ov == null || tv < ov) return;
+    const big = document.querySelector('#dChart .dbig');
+    if (big && big.firstChild && big.firstChild.nodeType === 3) { big.firstChild.nodeValue = fmt(tv); const sm = big.querySelector('small'); if (sm) sm.textContent = '광고 포함 · 오가닉 ' + fmt(ov) + ' + 광고로 ' + fmt(tv - ov); sm.title = '광고 영상이라 평소 대비는 계산하지 않아요'; }
+    const cn = document.querySelector('#dChart p.note'); if (cn && !/오가닉/.test(cn.textContent)) cn.insertAdjacentHTML('beforeend', ' · 그래프는 오가닉만');
+    const hb = document.querySelector('#detail .dh .ctr b'); if (hb) hb.textContent = '조회 ' + fmtK(tv) + ' · 광고 포함';
+    document.querySelectorAll('#dMet .ktg:not(.r2) .kt').forEach(kt => {
+      const sp = kt.querySelector('span'), b = kt.querySelector('b'); if (!sp || !b) return;
+      const set = (lab, val, o) => { sp.textContent = lab; b.textContent = fmt(val); let sm = kt.querySelector('small'); if (!sm) { sm = document.createElement('small'); kt.appendChild(sm); } sm.className = 'flat'; sm.removeAttribute('title'); sm.textContent = '오가닉 ' + fmt(o) + ' · 광고로 +' + fmt(val - o); };
+      if (sp.textContent === '조회') set('조회(광고 포함)', tv, ov);
+      else if (sp.textContent === '좋아요' && tl != null && ol != null && tl >= ol) set('좋아요(광고 포함)', tl, ol);
+    });
+  }
   function wireDeepDetail(it) {
     const box = $('dDeepB'); if (!box) return;
     const same = () => $('dDeepB') === box && !$('detail').hidden;
@@ -4125,7 +4140,8 @@
       const iq = i => x => { const q = d.post[igKey(x.u)]; return q ? q[i] : null; }, nm = c => fmt(c) + '명';
       let h = '<div class="ktg">';
       // 광고 포함 조회(2026-12-13): 「인스타 게시물 추가」 M~P열(total_views 등). 보드의 조회·좋아요는 메타 문서상 오가닉만이라 광고 게시물은 둘을 함께
-      if (it.ad && a[6] != null) h += tileP('조회(광고 포함)', fmt(a[6]) + (v[0] != null && a[6] >= v[0] ? ' <small class="mu">· 오가닉 ' + fmt(v[0]) + '</small>' : '')) + (a[7] != null ? tileP('좋아요(광고 포함)', fmt(a[7])) : '');
+      // 2026-12-13 담당자 「콘텐츠 누르면 광고로 얻은 데이터는 안 잡히는데?」: 맨 아래 칸이라 안 보였음 → 큰 숫자·지표 칸의 조회·좋아요를 광고 포함으로 바꾸고 오가닉은 작은 글씨로
+      if (it.ad) adTop(it, a, v);
       if (a[0] != null) h += tileC(it, '팔로우 유입', a[0], iq(0), nm) + tileP('도달 1천 명당 팔로우', f1(k1(a[0], reach)) || '–', f1(pk(0)), k1(a[0], reach) != null && pk(0) > 0 ? k1(a[0], reach) / pk(0) : null);
       if (a[1] != null) h += tileC(it, '프로필 방문', a[1], iq(1));
       if (a[2] != null) h += tileC(it, '프로필 활동', a[2], iq(2)) + tileP('도달 1천 명당 프로필 활동', f1(k1(a[2], reach)) || '–', f1(pk(2)), k1(a[2], reach) != null && pk(2) > 0 ? k1(a[2], reach) / pk(2) : null);
@@ -4941,7 +4957,7 @@
     // 지표(2026-11-10 「그래프 아래에 · 깔끔하게 디자인화」): 숫자 칸(KN) · 비율 칸(KR, 평소 = 같은 채널·형식 1년 중간값) · 정보 줄(metrics)
     const vi = i => x => (last(x) || [])[i], pc = young(it) ? paceOf(it) : null;
     // 조회: 14일 전이면 같은 날수 평소(paceOf)와 견줌 → 색 그대로, 그 밖 개수는 다 자란 평소와 견줘 회색
-    const KN = [pc && !pc.base ? tileP('조회', fmt(v[0]), fmtK(pc.b.m), pc.r, false) : (bf => !it.ad && bf && bf.v > 0 && !young(it) && ratio(it) != null ? tileP('조회', fmt(mainVal(it)), fmt(bf.v), ratio(it)) : tileC(it, '조회', v[0], vi(0), null, young(it)))(baseFor(it)), tileC(it, '좋아요', v[1], vi(1)), tileC(it, '댓글', v[2], vi(2))], KR = [], metrics = [];
+    const KN = [pc && !pc.base && !it.ad ? tileP('조회', fmt(v[0]), fmtK(pc.b.m), pc.r, false) : (bf => !it.ad && bf && bf.v > 0 && !young(it) && ratio(it) != null ? tileP('조회', fmt(mainVal(it)), fmt(bf.v), ratio(it)) : tileC(it, '조회', v[0], vi(0), null, young(it)))(baseFor(it)), tileC(it, '좋아요', v[1], vi(1)), tileC(it, '댓글', v[2], vi(2))], KR = [], metrics = [];
     const rt = (k, val, f, fm) => { fm = fm || pct; const p = val == null || it.ad || isBench(it.c) ? null : peerOf(it, f); return [k, val == null ? '–' : fm(val), p == null ? '' : fm(p), val != null && p > 0 ? val / p : null]; };
     if (it.c === '인스타그램' || (it.c === 'hong._.video' && v[3] != null)) {
       KN.push(tileC(it, '공유', v[3], vi(3)), tileC(it, '저장', v[4], vi(4)), tileC(it, '도달', it.r, x => x.r));
