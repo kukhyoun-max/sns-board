@@ -4286,7 +4286,17 @@
   // 지금 반응 판정(2026-12-13 담당자 「배포해」, 홈 시안 「지금 반응할 일」): 같은 시간 평소 대비(vr)와 반응 평소 대비(r)로 한 단어
   // 밀어주기 = 올린 지 2시간 이상 · 조회 평소 1.3배 이상 · 반응 평소 이상 / 손보기 = 6시간 이상 · 조회 평소 0.7배 아래 / 지켜보기 = 6시간 전 / 그대로 = 나머지
   // 기준값은 첫 값(근거 없음) — 지난 게시물에 대 보고 TV만 고침
-  const TV = { push: 1.3, fix: 0.7, h: 6, h0: 2 };
+  // 2026-12-18 지난 게시물 33건에 대 봄(담당자 「배포해」, 보고서 「24시간 값으로 14일 결과 맞히기 검증」 3-1절): 1.3배·0.7배 유지, 광고 후보는 2배 이상(ad)일 때만
+  const TV = { push: 1.3, fix: 0.7, h: 6, h0: 2, ad: 2 };
+  // 최종 예상 도달(2026-12-18): 24시간 도달 × 같은 채널·형식 지난 글의 「최종 ÷ 24시간」 10~90% 범위. 14일 지난·광고 아닌 글이 MIN_N개 이상일 때만(인스타 릴스는 아직 적어 안 나옴)
+  function tdFinal(it) {
+    const R = x => x.sp && x.sp[3] && x.sp[3][2] > 0 ? x.sp[3][2] : null, r24 = it && !it.ad ? R(it) : null;
+    if (r24 == null) return '';
+    const a = D.items.filter(x => x !== it && x.c === it.c && x.t === it.t && !x.ad && !x.x && !x.hid && x.r > 0 && R(x) && daysBetween(x.d, D.updated) >= 14).map(x => x.r / R(x)).sort((p, q) => p - q);
+    if (a.length < MIN_N) return '';
+    const q = p => { const i = (a.length - 1) * p, f = Math.floor(i); return a[f] + (a[Math.min(f + 1, a.length - 1)] - a[f]) * (i - f); };
+    return ' · 최종 예상 도달 ' + fmtK(Math.round(r24 * q(0.1))) + '~' + fmtK(Math.round(r24 * q(0.9)));
+  }
   function tdVerdict(p, now) {
     const den = p.c === '인스타그램' ? p.r : p.v, few = den != null && den < TD_MIN[p.c === '인스타그램' ? 0 : 1];
     const rx = tdReact(p.c, p.l, p.cm, p.sh, p.sv, p.r, p.v), u = tdUsual(p.c, p.t), r = rx != null && u && !few ? rx / u : null;
@@ -4295,11 +4305,12 @@
     const h = (now - new Date(p.at + ':00+09:00')) / 3600000;
     let w = '', cls = 'mu', why = '';
     if (vr != null) {
-      if (h >= TV.h0 && vr >= TV.push && r != null && r >= 1) { w = '밀어주기'; cls = 'up'; why = '조회·반응 모두 평소보다 빨라요 · 스토리 재공유·광고 후보'; }
+      if (h >= TV.h0 && vr >= TV.push && r != null && r >= 1) { w = '밀어주기'; cls = 'up'; why = '조회·반응 모두 평소보다 빨라요 · 스토리 재공유' + (vr >= TV.ad ? '·광고 후보' : ''); }
       else if (h >= TV.h && vr < TV.fix) { w = '손보기'; cls = 'down'; why = '평소보다 느려요 · ' + (p.c === '유튜브' ? '썸네일·제목 확인' : '캡션 첫 줄·고정 댓글 확인'); }
       else if (h < TV.h) { w = '지켜보기'; why = '올린 지 6시간 전이라 아직 판정하지 않아요'; }
       else { w = '그대로'; why = vr >= TV.push ? '조회는 빠르지만 반응이 평소 아래예요' : '따로 할 일 없어요'; }
     } else if (yt6) { w = '지켜보기'; why = '유튜브는 6시간 뒤부터 비교해요'; }
+    if (w && p.c !== '유튜브') why += tdFinal(tdItem(p));
     return { few, rx, u, r, vb, yt6, vr, h, w, cls, why };
   }
   const tdThumb = (p, rk) => { const src = p.img || (p.c === '유튜브' && /^[\w-]{11}$/.test(p.id) ? ytThumb(p.id, ytShortish(p.t)) : ''); return '<span class="hm-th" style="--c:' + chColor(p.c) + '" aria-hidden="true">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' + IMG_ERR + '>' : '') + (rk ? '<span class="ov-rk num' + (rk === 1 ? ' r1' : '') + '">' + rk + '</span>' : '') + '</span>'; };
